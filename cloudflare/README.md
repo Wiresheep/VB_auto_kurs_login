@@ -18,10 +18,45 @@ ein Test des produktiven Cron-Triggers stehen nach der Einrichtung noch aus.
    eine HTTPS-Adresse unter `workers.dev`.
 3. Keine Zugangsdaten oder API-Schlüssel in GitHub oder im Chat hinterlegen.
 
-Die Einrichtung unten benötigt einmalig einen Computer mit **Node.js 24** und diesem
-GitHub-Projekt. Danach lässt sich Kursfenster vollständig auf dem iPhone bedienen.
-Die Freigabe des persönlichen Cloudflare-Kontos erfolgt im Browser über Wrangler;
-es muss kein Cloudflare-Passwort an die App weitergegeben werden.
+## Im Browser einrichten (empfohlen)
+
+[Kursfenster auf Cloudflare einrichten](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2FWiresheep%2FVB_auto_kurs_login%2Ftree%2Fmain%2Fcloudflare)
+
+1. Den Link öffnen und im eigenen Cloudflare-Konto anmelden. GitHub verbinden, wenn
+   Cloudflare danach fragt.
+2. Für die neue Projektkopie einen freien Namen wie **kursfenster-web** verwenden.
+   Cloudflare kopiert nur diesen Web-App-Unterordner in ein neues Repository; Android
+   und der Swift-Port bleiben im bisherigen Projekt. Spätere Änderungen am ursprünglichen
+   Projekt werden dadurch nicht automatisch in die neue Kopie übernommen.
+3. Die vorgeschlagene **D1-Datenbank** neu anlegen lassen und beim **Free-Tarif** bleiben.
+   Die Ressourcen-ID wird vom Einrichtungsdialog in die Projektkopie eingetragen.
+4. Die privaten Werte im Cloudflare-Dialog eingeben und im Passwortmanager aufbewahren:
+   **OWNER_PASSWORD** ist dein neuer Kursfenster-Zugangscode mit mindestens 20 Zeichen.
+   **APP_SECRET** ist ein anderer zufälliger Schlüssel mit mindestens 32, empfohlen
+   64 Zeichen, den der Passwortmanager erzeugt. Die Beispiel-Datei enthält nur leere
+   Felder; keine echten Werte in GitHub eintragen.
+5. Build-Befehl **npm run build**, Deploy-Befehl **npm run deploy** übernehmen und
+   **Deploy / Bereitstellen** bestätigen. Falls ein Stammverzeichnis gefragt wird:
+   die neue Kopie hat die Web-App direkt im Stammverzeichnis. Node.js 24 ist über
+   `.node-version` festgelegt. Der Deploy-Befehl legt zuerst die Datenbanktabellen an.
+6. Nach erfolgreichem Deployment die ausgegebene **workers.dev**-Adresse öffnen.
+   Erst dort den Kursfenster-Code eingeben und den VeniceBeach-Webzugang verbinden.
+
+Falls Cloudflare die beiden Secrets nicht im Einrichtungsdialog anbietet, vor der
+Verwendung im Worker unter **Settings → Variables and Secrets → Add → Secret**
+setzen und speichern/veröffentlichen. Ohne gültige Secrets bleibt die API gesperrt.
+Der Verschlüsselungsschlüssel darf bei späteren Updates nicht neu erzeugt werden.
+
+Dieser Browserweg folgt Cloudflares
+[Deploy-to-Cloudflare-Verfahren](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
+Der Link und die Projektvorbereitung sind vorhanden; die Einrichtung im persönlichen
+Cloudflare-Konto ist noch nicht durchlaufen und der produktive Dienst noch nicht geprüft.
+
+## Alternativ: mit einem Computer einrichten
+
+Diese Variante benötigt **Node.js 24** und dieses GitHub-Projekt. Danach lässt sich
+Kursfenster vollständig auf dem iPhone bedienen. Die Kontofreigabe erfolgt im Browser
+über Wrangler; kein Cloudflare-Passwort wird an die App weitergegeben.
 
 ## Einmalig veröffentlichen
 
@@ -40,7 +75,6 @@ Die ausgegebene `database_id` in [wrangler.jsonc](wrangler.jsonc) anstelle von
 Die Datenbank-ID ist kein Passwort. Anschließend:
 
 ```sh
-npm run migrate:remote
 npm run deploy
 npm run secret:init
 npx wrangler secret put OWNER_PASSWORD
@@ -58,7 +92,7 @@ npx wrangler secret put OWNER_PASSWORD
 - Der Minutenplan `* * * * *` wird aus der Konfiguration eingerichtet.
   Cloudflare nennt für neue oder geänderte Cron-Trigger bis zu 15 Minuten Verteilungszeit.
 - `npm run deploy` verweigert die Veröffentlichung, solange noch die Platzhalter-ID
-  eingetragen ist. Es aktiviert keinen kostenpflichtigen Tarif.
+  eingetragen ist oder die Datenbankmigration scheitert. Es aktiviert keinen kostenpflichtigen Tarif.
 
 Die von Wrangler ausgegebene HTTPS-Adresse aufrufen. Nach dem Einrichten prüfen, ob
 **Zuletzt geprüft** regelmäßig aktualisiert wird. Bleibt der Prüflauf aus, in Cloudflare
@@ -165,9 +199,10 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-21 Tests führen die tatsächlichen SQL-Abfragen gegen SQLite aus und prüfen unter anderem
+23 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
 Sommerzeit, 64-Bit-Kurs-IDs, Verschlüsselung, private API, gleichzeitige Läufe, verlorene
-Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Zwei Browserdurchläufe prüfen
+Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Die Deployment-Prüfungen
+stellen sicher, dass erst nach erfolgreicher Migration veröffentlicht wird. Zwei Browserdurchläufe prüfen
 die Oberfläche in iPhone-Größe im hellen und dunklen Modus mit simuliertem Anbieter.
 `CHROMIUM_PATH=/usr/bin/chromium npm run test:ui` nutzt einen vorhandenen Chromium.
 Die lokale D1-Migration, Sitzungsanmeldung, der geplante Prüflauf ohne Webzugang und

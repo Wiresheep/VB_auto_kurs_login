@@ -24,6 +24,7 @@ local.properties
 /cloudflare/node_modules/
 /cloudflare/.wrangler/
 /cloudflare/.dev.vars*
+!/cloudflare/.dev.vars.example
 /cloudflare/.env*
 /cloudflare/dist/
 /cloudflare/test-results/

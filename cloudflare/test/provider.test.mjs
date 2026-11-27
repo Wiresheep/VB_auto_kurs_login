@@ -11,7 +11,7 @@ test('Berlin dates include the full 23/25-hour DST day and reject normalized inv
   assert.throws(()=>dayRange('2026-02-30'));assert.throws(()=>dayRange('27.11.2026'));
 });
 test('provider contract preserves 64-bit identifiers and encodes the positive timezone offset',async()=>{
-  const fixture=readFileSync(new URL('../../ios/KursfensterCore/Tests/KursfensterCoreTests/Fixtures/gruenstadt.json',import.meta.url),'utf8').replaceAll('8400000084641347','9223372036854775806');
+  const fixture=readFileSync(new URL('./fixtures/gruenstadt.json',import.meta.url),'utf8').replaceAll('8400000084641347','9223372036854775806');
   let request;const api=new Provider(async(url,options)=>{request={url,options};return new Response(fixture);});
   const [c]=await api.courses('2026-11-06',74);
   assert.equal(c.id,'9223372036854775806');assert.equal(request.url.searchParams.get('timzoneForDayBuckets'),'+01:00');assert.match(request.url.href,/%2B01%3A00/);

@@ -1,0 +1,5 @@
+# Empty on purpose: enter private values in Cloudflare, never in this example file.
+# Separate random encryption key, at least 32 characters (64 recommended).
+APP_SECRET=
+# Your private Kursfenster access code, at least 20 characters.
+OWNER_PASSWORD=
