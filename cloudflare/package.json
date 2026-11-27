@@ -13,6 +13,11 @@
     "migrate:local": "wrangler d1 migrations apply DB --local",
     "migrate:remote": "wrangler d1 migrations apply DB --remote"
   },
-  "dependencies": { "json-bigint": "1.0.0" },
-  "devDependencies": { "wrangler": "4.59.2", "@playwright/test": "1.56.1" }
+  "dependencies": {
+    "json-bigint": "1.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "wrangler": "4.168.0"
+  }
 }

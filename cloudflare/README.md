@@ -157,7 +157,7 @@ npm run dev
 ```
 
 Für die lokale Entwicklung die Secrets nur in einer ignorierten `.dev.vars` hinterlegen.
-Ein lokaler Aufruf von `/__scheduled` mit Wranglers `--test-scheduled` kann
+Ein lokaler Test des geplanten Handlers mit Wranglers `--test-scheduled` kann
 mit echten Zugangsdaten tatsächlich fällige Pläne buchen. Ohne solche Zugangsdaten testen.
 
 ```sh
