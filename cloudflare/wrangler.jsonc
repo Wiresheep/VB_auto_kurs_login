@@ -9,7 +9,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "kursfenster",
-    "database_id": "00000000-0000-0000-0000-000000000000",
+    "database_id": "5097e6e6-f7e9-472c-9908-85fe823e7316",
     "migrations_dir": "migrations"
   }],
   "observability": { "enabled": false }
