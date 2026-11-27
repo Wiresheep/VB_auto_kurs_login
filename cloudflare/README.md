@@ -5,11 +5,14 @@ geplant. Ein Cloudflare-Cron-Trigger prüft jede Minute fällige Pläne. Dadurch
 Anmeldung auch bei gesperrtem oder ausgeschaltetem Handy laufen. Der Nutzer muss die
 Seite zum Buchungszeitpunkt nicht geöffnet haben.
 
-**Stand: vorbereitet und lokal getestet, noch nicht auf einem Cloudflare-Konto veröffentlicht.**
-Es wurden keine echten Zugangsdaten verwendet und keine echten Kurse gebucht.
-Der Anbieterzugriff aus dieser Entwicklungsumgebung ist derzeit durch die
-Netzwerkfreigabe eingeschränkt; der vollständige Test mit dem eigenen Webzugang und
-ein Test des produktiven Cron-Triggers stehen nach der Einrichtung noch aus.
+**Web 0.1.1:** Der Worker-Name entspricht `vb-auto-kurs-login`. Im Dashboard gesetzte
+Laufzeitvariablen bleiben bei Deployments erhalten. Eine unvollständige Einrichtung
+nennt jetzt den fehlenden oder zu kurzen Schlüssel, ohne seinen Wert auszugeben.
+
+Cloudflare hat die Erstbereitstellung bestätigt. Die Einrichtung der Laufzeit-Secrets,
+der vollständige Test mit dem eigenen VeniceBeach-Webzugang und ein produktiver
+Buchungstest stehen noch aus. Diese Entwicklungsumgebung kann den Live-Dienst wegen
+ihrer Netzwerkfreigaben nicht direkt prüfen. Es wurden hier keine echten Kurse gebucht.
 
 ## Zuerst: kostenloses Konto
 
@@ -48,6 +51,15 @@ Falls Cloudflare die beiden Secrets nicht im Einrichtungsdialog anbietet, vor de
 Verwendung im Worker unter **Settings → Variables and Secrets → Add → Secret**
 setzen und speichern/veröffentlichen. Ohne gültige Secrets bleibt die API gesperrt.
 Der Verschlüsselungsschlüssel darf bei späteren Updates nicht neu erzeugt werden.
+
+Bei **„Die Cloudflare-Einrichtung ist noch nicht abgeschlossen“** nennt Web 0.1.1
+zusätzlich den betroffenen Schlüssel: **fehlt im laufenden Worker** oder **ist zu kurz**.
+Unter **Workers & Pages → vb-auto-kurs-login → Settings → Variables and Secrets**
+die Namen exakt prüfen, als Secret mit den oben angegebenen Mindestlängen speichern
+und veröffentlichen. Reine Build-Variablen stehen dem laufenden Worker nicht zur Verfügung.
+Es müssen keine Werte zur Diagnose weitergegeben werden. `keep_vars: true` erhält
+auch im Dashboard gesetzte Textvariablen bei späteren Deployments; für Passwörter und
+Schlüssel weiterhin den Typ **Secret** verwenden.
 
 Dieser Browserweg folgt Cloudflares
 [Deploy-to-Cloudflare-Verfahren](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
@@ -237,7 +249,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-23 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
+25 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
 Sommerzeit, 64-Bit-Kurs-IDs, Verschlüsselung, private API, gleichzeitige Läufe, verlorene
 Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Die Deployment-Prüfungen
 stellen sicher, dass erst nach erfolgreicher Migration veröffentlicht wird. Zwei Browserdurchläufe prüfen

@@ -3,7 +3,16 @@ const encode=new TextEncoder();
 export const b64=data=>btoa(String.fromCharCode(...new Uint8Array(data))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const unb64=text=>Uint8Array.from(atob(text.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
 export const digest=async text=>b64(await crypto.subtle.digest('SHA-256',encode.encode(text)));
-export function configured(env) { return typeof env.APP_SECRET==='string'&&env.APP_SECRET.length>=32&&typeof env.OWNER_PASSWORD==='string'&&env.OWNER_PASSWORD.length>=20; }
+export function configurationIssues(env) {
+  const issues=[];
+  for(const [name,minimum] of [['APP_SECRET',32],['OWNER_PASSWORD',20]]) {
+    const value=env[name];
+    if(typeof value!=='string'||!value.length) issues.push(name+' fehlt im laufenden Worker.');
+    else if(value.length<minimum) issues.push(name+' ist zu kurz (mindestens '+minimum+' Zeichen).');
+  }
+  return issues;
+}
+export function configured(env) { return configurationIssues(env).length===0; }
 export async function encrypt(env,account) {
   const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',encode.encode('credentials:'+env.APP_SECRET)),'AES-GCM',false,['encrypt']);
   const iv=crypto.getRandomValues(new Uint8Array(12));

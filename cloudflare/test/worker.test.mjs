@@ -19,6 +19,32 @@ test('private API requires a session, same-origin mutations and configured secre
   b.setTime(NOW+604800001);assert.equal((await b.call('state')).status,401);
   assert.equal((await browser({...environment(),APP_SECRET:''}).call('state')).status,503);
 });
+test('setup errors identify missing or short runtime keys without disclosing values or touching D1',async()=>{
+  const cases=[
+    [{APP_SECRET:undefined},/APP_SECRET fehlt im laufenden Worker/],
+    [{OWNER_PASSWORD:''},/OWNER_PASSWORD fehlt im laufenden Worker/],
+    [{APP_SECRET:'private-short-key'},/APP_SECRET ist zu kurz \(mindestens 32 Zeichen\)/],
+    [{OWNER_PASSWORD:'private-short-code'},/OWNER_PASSWORD ist zu kurz \(mindestens 20 Zeichen\)/],
+    [{APP_SECRET:{private:'not-a-string'}},/APP_SECRET fehlt im laufenden Worker/]
+  ];
+  for(const [change,expected] of cases){
+    const env={...environment(),...change};env.DB.before=()=>assert.fail('Setup must not access D1');const b=browser(env);
+    for(const path of ['state','session']){
+      const response=await b.call(path,path==='session'?'POST':'GET',path==='session'?{password:'submitted-private-code'}:undefined);
+      assert.equal(response.status,503);assert.equal(response.headers.get('Cache-Control'),'no-store');const text=await response.text();assert.match(text,expected);
+      for(const value of [env.APP_SECRET,env.OWNER_PASSWORD,'submitted-private-code','not-a-string'])if(typeof value==='string'&&value)assert.ok(!text.includes(value),'Secret values must not appear in diagnostics');
+    }
+    assert.equal(b.provider.posts,0);
+  }
+});
+test('minimum setup lengths preserve the private session boundary',async()=>{
+  for(const [key,length] of [['APP_SECRET',32],['OWNER_PASSWORD',20]]){
+    const env={...environment(),[key]:'x'.repeat(length-1)};assert.equal((await browser(env).call('state')).status,503);
+    env[key]='x'.repeat(length);assert.equal((await browser(env).call('state')).status,401);
+  }
+  const b=browser({...environment(),APP_SECRET:'x'.repeat(32),OWNER_PASSWORD:'y'.repeat(20)});
+  assert.equal((await b.call('session','POST',{password:'y'.repeat(20)})).status,200);
+});
 test('complete account / authoritative planning / duplicate / deletion flow preserves IDs and encrypts secrets',async()=>{
   const b=browser();await b.call('session','POST',{password:b.env.OWNER_PASSWORD});
   assert.equal((await b.call('account','PUT',{email:'test@example.invalid',password:'private-test-password'})).status,200);

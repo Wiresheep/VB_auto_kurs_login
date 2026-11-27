@@ -1,5 +1,5 @@
 import {Provider,Failure,dayOf,offered,identifier,dayRange} from './provider.js';
-import {configured,accountRow,decrypt,saveAccount,session,signIn} from './store.js';
+import {configured,configurationIssues,accountRow,decrypt,saveAccount,session,signIn} from './store.js';
 import {runDue} from './booking.js';
 
 const messages={unauthorized:'Bitte mit deinem Kursfenster-Zugangscode anmelden.',setup:'Die Cloudflare-Einrichtung ist noch nicht abgeschlossen.',input:'Bitte die Angaben prüfen.',network:'VeniceBeach ist gerade nicht erreichbar. Bitte erneut versuchen.',account:'Bitte VeniceBeach-Zugang und Kursberechtigung prüfen.',response:'Die Antwort des Kursplans konnte nicht gelesen werden.',course:'Der Kurs ist nicht mehr eindeutig buchbar. Bitte die Kurse neu laden.',rate:'Zu viele Anmeldeversuche. Bitte fünf Minuten warten.',conflict:'Der Kurs ist bereits geplant oder die Zugangsdaten wurden gerade geändert.'};
@@ -44,7 +44,7 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
           const row=await accountRow(env),account=row?await decrypt(env,row.encrypted):null;
           const {results:plans}=await env.DB.prepare('SELECT id,studio_name,course_name,starts_at,opens_at,status,message,next_attempt FROM plans ORDER BY starts_at').all();
           const meta=await env.DB.prepare('SELECT last_checked FROM meta WHERE id=1').first();
-          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.0'});
+          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.1'});
         }
         if(path==='/api/account'&&method==='PUT') {
           const {email,password}=await body(request);
@@ -86,6 +86,10 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
         return reply({error:'Diese Funktion ist nicht verfügbar.'},404);
       } catch(error) {
         const code=error instanceof Failure?error.code:'internal';
+        if(code==='setup') {
+          // Only fixed variable names and validation reasons leave the Worker, never their values.
+          return reply({error:messages.setup+' '+configurationIssues(env).join(' ')+' Bitte in Cloudflare unter Settings → Variables and Secrets speichern und bereitstellen.'},503);
+        }
         return reply({error:messages[code]??'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'},code==='unauthorized'?401:code==='setup'?503:code==='rate'?429:code==='internal'?500:400);
       }
     },

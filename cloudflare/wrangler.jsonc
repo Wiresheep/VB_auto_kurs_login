@@ -1,9 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "kursfenster",
+  "name": "vb-auto-kurs-login",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
+  "keep_vars": true,
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
   "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [{
