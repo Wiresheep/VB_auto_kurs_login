@@ -35,9 +35,11 @@ ein Test des produktiven Cron-Triggers stehen nach der Einrichtung noch aus.
    **APP_SECRET** ist ein anderer zufälliger Schlüssel mit mindestens 32, empfohlen
    64 Zeichen, den der Passwortmanager erzeugt. Die Beispiel-Datei enthält nur leere
    Felder; keine echten Werte in GitHub eintragen.
-5. Build-Befehl **npm run build**, Deploy-Befehl **npm run deploy** übernehmen und
+5. Build-Befehl **npm ci && npm run build**, Deploy-Befehl **npm run deploy** verwenden und
    **Deploy / Bereitstellen** bestätigen. Falls ein Stammverzeichnis gefragt wird:
-   die neue Kopie hat die Web-App direkt im Stammverzeichnis. Node.js 24 ist über
+   Bei der reinen Web-App-Kopie liegt `package.json` direkt im Stammverzeichnis.
+   Bei einer Verbindung zum ursprünglichen Repository `VB_auto_kurs_login` stattdessen
+   **cloudflare** als Stammverzeichnis eintragen. Node.js 24 ist über
    `.node-version` festgelegt. Der Deploy-Befehl legt zuerst die Datenbanktabellen an.
 6. Nach erfolgreichem Deployment die ausgegebene **workers.dev**-Adresse öffnen.
    Erst dort den Kursfenster-Code eingeben und den VeniceBeach-Webzugang verbinden.
@@ -51,6 +53,42 @@ Dieser Browserweg folgt Cloudflares
 [Deploy-to-Cloudflare-Verfahren](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
 Der Link und die Projektvorbereitung sind vorhanden; die Einrichtung im persönlichen
 Cloudflare-Konto ist noch nicht durchlaufen und der produktive Dienst noch nicht geprüft.
+
+### Build findet keine Dateien oder Abhängigkeiten
+
+Zeigt das Protokoll `No dependencies detected` und anschließend
+`Could not detect a directory containing static files`, wird der Ordner mit der
+Web-App nicht erkannt. Im Cloudflare-Worker unter **Settings → Build** diese Werte
+kontrollieren und speichern:
+
+| Einstellung | Ursprüngliches Repository `VB_auto_kurs_login` | Reine Web-App-Kopie |
+| --- | --- | --- |
+| Root directory / Stammverzeichnis | `cloudflare` | leer bzw. `/` |
+| Build command | `npm ci && npm run build` | `npm ci && npm run build` |
+| Deploy command | `npm run deploy` | `npm run deploy` |
+
+Entscheidend ist der Ordner, in dem **package.json und wrangler.jsonc nebeneinander**
+liegen. Danach den Build erneut starten; gespeicherte Build-Einstellungen werden
+beim erneuten Versuch übernommen. `npx wrangler deploy` als alleiniger Standardbefehl
+ersetzt nicht unseren Deploy-Befehl mit Datenbankmigration.
+
+Eine manuelle Verbindung des ursprünglichen Repositorys erzeugt die D1-Datenbank
+nicht über den Vorlagen-Dialog. Das lässt sich ebenfalls im Browser einrichten:
+
+1. In Cloudflare **D1 → Create database / Datenbank erstellen** öffnen und eine
+   Datenbank mit dem Namen **kursfenster** erstellen, sofern noch keine vorhanden ist.
+2. Auf der Übersichtsseite der Datenbank die **Database ID / Datenbank-ID** kopieren.
+   Sie ist kein Passwort.
+3. Diese ID in `cloudflare/wrangler.jsonc` bei `database_id` anstelle des Platzhalters
+   `00000000-0000-0000-0000-000000000000` eintragen. Der Bindingname bleibt **DB**.
+4. Mit den obigen Build-Einstellungen neu bereitstellen. Unser Deploy-Befehl wendet
+   die Tabellenmigration an, bevor der Worker veröffentlicht wird.
+
+Der in **Settings → Build** verwendete Cloudflare-API-Token benötigt für die Migration
+die Kontoberechtigung **D1 → Edit / Bearbeiten**. Die beiden App-Secrets gehören unter
+**Settings → Variables and Secrets** in die Laufzeit; reine Build-Variablen ersetzen sie nicht.
+
+[Cloudflare: Build-Einstellungen](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
 ## Alternativ: mit einem Computer einrichten
 
