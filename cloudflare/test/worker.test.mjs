@@ -1,0 +1,52 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createWorker} from '../src/worker.js';
+import {encrypt,decrypt} from '../src/store.js';
+import {NOW,environment,fakeProvider} from './helpers.mjs';
+
+function browser(env=environment()){
+  let cookie='',now=NOW;const provider=fakeProvider(),worker=createWorker({client:()=>provider,clock:()=>now});
+  return {env,provider,setTime:value=>now=value,async call(path,method='GET',data,headers={}){
+    const r=await worker.fetch(new Request('https://kursfenster.example/api/'+path,{method,headers:{Origin:'https://kursfenster.example','X-Kursfenster':'1','Content-Type':'application/json',Cookie:cookie,...headers},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
+    if(r.headers.has('Set-Cookie'))cookie=r.headers.get('Set-Cookie').split(';')[0];return r;
+  }};
+}
+test('private API requires a session, same-origin mutations and configured secrets',async()=>{
+  const b=browser();assert.equal((await b.call('state')).status,401);
+  assert.equal((await b.call('session','POST',{password:b.env.OWNER_PASSWORD},{Origin:'https://untrusted.invalid'})).status,401);
+  const login=await b.call('session','POST',{password:b.env.OWNER_PASSWORD});assert.equal(login.status,200);assert.match(login.headers.get('Set-Cookie'),/HttpOnly; Secure; SameSite=Strict/);
+  const response=await b.call('state');assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'no-store');assert.equal((await response.json()).connected,false);
+  b.setTime(NOW+604800001);assert.equal((await b.call('state')).status,401);
+  assert.equal((await browser({...environment(),APP_SECRET:''}).call('state')).status,503);
+});
+test('complete account / authoritative planning / duplicate / deletion flow preserves IDs and encrypts secrets',async()=>{
+  const b=browser();await b.call('session','POST',{password:b.env.OWNER_PASSWORD});
+  assert.equal((await b.call('account','PUT',{email:'test@example.invalid',password:'private-test-password'})).status,200);
+  const raw=await b.env.DB.prepare('SELECT * FROM credentials').first();assert.ok(!raw.encrypted.includes('private-test-password'));assert.ok(!raw.encrypted.includes('test@example.invalid'));
+  const list=await(await b.call('courses?day=2026-11-28&studio=74')).json();assert.equal(list.courses[0].id,'9223372036854775806');
+  const input={occurrenceId:list.courses[0].id,studioId:74,day:'2026-11-28',name:'Untrusted',startsAt:0};
+  const created=await b.call('plans','POST',input);assert.equal(created.status,201);const {id}=await created.json();
+  const row=await b.env.DB.prepare('SELECT * FROM plans').first();assert.equal(row.course_name,'Pilates');assert.equal(row.starts_at,b.provider?NOW+23*3600000:0);assert.equal(row.occurrence_id,input.occurrenceId);assert.equal(b.provider.posts,0);
+  assert.equal((await b.call('plans','POST',input)).status,400);assert.equal((await b.call('plans/'+id,'PUT',{})).status,400);
+  await b.call('plans/'+id,'DELETE');assert.equal((await(await b.call('state')).json()).plans.length,0);assert.equal(b.provider.posts,0);
+  await b.call('account','DELETE');assert.equal((await(await b.call('state')).json()).connected,false);
+  await b.call('session','DELETE');assert.equal((await b.call('state')).status,401);
+});
+test('manual resume cannot reset an uncertain submission into a fresh booking',async()=>{
+  const b=browser();await b.call('session','POST',{password:b.env.OWNER_PASSWORD});await b.call('account','PUT',{email:'test@example.invalid',password:'private-test-password'});
+  const {id}=await(await b.call('plans','POST',{occurrenceId:'9223372036854775806',studioId:74,day:'2026-11-28'})).json();
+  await b.env.DB.prepare("UPDATE plans SET status='verify',checks=3,next_attempt=NULL WHERE id=?").bind(id).run();
+  assert.equal((await b.call('plans/'+id,'PUT',{})).status,200);const p=await b.env.DB.prepare('SELECT * FROM plans').first();assert.equal(p.status,'verify');assert.equal(p.checks,0);assert.equal(p.next_attempt,NOW);
+});
+test('login attempts are limited and oversized bodies fail before password processing',async()=>{
+  const b=browser();assert.equal((await b.call('session','POST',{password:'a'.repeat(9000)})).status,400);
+  for(let n=0;n<10;n++)assert.equal((await b.call('session','POST',{password:'wrong'})).status,401);
+  assert.equal((await b.call('session','POST',{password:b.env.OWNER_PASSWORD})).status,429);
+  b.setTime(NOW+300001);assert.equal((await b.call('session','POST',{password:b.env.OWNER_PASSWORD})).status,200);
+});
+test('AES-GCM uses fresh IVs, detects alteration and cannot decrypt with another application key',async()=>{
+  const env=environment(),account={email:'test@example.invalid',password:'test-password'};
+  const a=await encrypt(env,account),b=await encrypt(env,account);assert.notEqual(a,b);assert.deepEqual(await decrypt(env,a),account);
+  const [iv,cipher]=a.split('.');await assert.rejects(decrypt(env,iv+'.'+(cipher[0]==='A'?'B':'A')+cipher.slice(1)),{code:'account'});
+  await assert.rejects(decrypt({...env,APP_SECRET:'other-test-key'},a),{code:'account'});
+});

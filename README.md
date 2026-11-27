@@ -17,6 +17,18 @@ Auf GitHub die APK öffnen und **Download raw file** wählen.
 Die App heißt jetzt **Kursfenster**. 0.15.2 ersetzt 0.14.2 als Hauptversion dieses
 Projekts; die bisherigen Downloads bleiben als Archiv erhalten.
 
+## Web-App für iPhone und Android
+
+Unter [cloudflare/](cloudflare/README.md) ist eine private Web-App für **Cloudflare
+Workers Free** vorbereitet. Cloudflare prüft geplante VeniceBeach-Kurse jede Minute;
+das Handy kann dabei gesperrt oder ausgeschaltet sein. Auf dem iPhone lässt sich
+die Seite in Safari zum Home-Bildschirm hinzufügen.
+
+Die Web-App wurde lokal getestet. Für die Veröffentlichung fehlen noch ein eigenes
+Cloudflare-Konto, die Einrichtung der Datenbank und die privaten Secrets. Eine echte
+Buchung und der produktive Cron-Trigger sind noch nicht geprüft.
+[Einrichtung und Verwendung](cloudflare/README.md).
+
 ## iOS-Port
 
 **iOS 0.1.1** korrigiert die Zeitzonen-Kodierung beim Kursladen und die Lesbarkeit

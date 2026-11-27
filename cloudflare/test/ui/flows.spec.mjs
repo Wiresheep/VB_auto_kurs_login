@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {NOW} from '../helpers.mjs';
+test('iPhone-sized login, connection, planning, confirmation and offline failure',async({page},info)=>{
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.install({time:new Date(NOW)});await page.goto('/');
+  await page.getByLabel('Dein Kursfenster-Zugangscode').fill('test-only-private-access-code');
+  await page.getByRole('button',{name:'Kursfenster öffnen'}).click();await expect(page.locator('#dashboard')).toBeVisible();
+  await page.getByRole('button',{name:'Einstellungen',exact:true}).click();
+  await page.locator('#email').fill('test@example.invalid');await page.locator('#password').fill('wrong-test-password');
+  await page.getByRole('button',{name:'Prüfen & speichern'}).click();await expect(page.locator('#account-dialog [role=alert]')).toBeVisible();
+  await page.locator('#password').fill('test-only-provider-password');await page.getByRole('button',{name:'Prüfen & speichern'}).click();await expect(page.locator('#account-dialog')).not.toBeVisible();
+  await page.locator('#studio').selectOption('74');await page.getByRole('button',{name:'Kurse laden',exact:true}).click();
+  await expect(page.locator('#courses h3')).toHaveText('Pilates');
+  await page.getByRole('button',{name:'Automatische Anmeldung planen',exact:true}).click();await expect(page.locator('#plan-dialog')).toBeVisible();
+  await expect(page.locator('#plan-summary')).toContainText('VeniceBeach Grünstadt');
+  await page.getByRole('button',{name:'Automatische Buchung planen',exact:true}).click();
+  await expect(page.locator('#plans h3')).toHaveText('Pilates');
+  await expect(async()=>{await page.getByRole('button',{name:'Aktualisieren',exact:true}).click();await expect(page.locator('#plans .badge')).toHaveText('Angemeldet');}).toPass({timeout:10000});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(page.getByRole('button',{name:'Kurse laden',exact:true})).toHaveCSS('color','rgb(255, 255, 255)');
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.getByRole('button',{name:'Kurse laden',exact:true}).screenshot({path:`test-results/${info.project.name}-button.png`});
+  await page.screenshot({path:`test-results/${info.project.name}-dashboard.png`,fullPage:true});
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Plan entfernen',exact:true}).click();await expect(page.locator('#plans')).toContainText('Noch keine Kurse geplant');
+  await page.route('**/api/courses?**',route=>route.abort());await page.getByRole('button',{name:'Kurse laden',exact:true}).click();
+  await expect(page.locator('#courses')).toContainText('Kurse konnten nicht geladen');await expect(page.locator('#notice')).toContainText('Keine Verbindung');
+  expect(errors).toEqual([]);
+});
