@@ -45,6 +45,22 @@ test('minimum setup lengths preserve the private session boundary',async()=>{
   const b=browser({...environment(),APP_SECRET:'x'.repeat(32),OWNER_PASSWORD:'y'.repeat(20)});
   assert.equal((await b.call('session','POST',{password:'y'.repeat(20)})).status,200);
 });
+test('missing D1 binding is actionable and never discloses login input',async()=>{
+  for(const DB of [undefined,{}]){
+    const b=browser({...environment(),DB});const response=await b.call('session','POST',{password:'private-submitted-login-code'});
+    assert.equal(response.status,503);const text=await response.text();assert.match(text,/nicht als DB verbunden/);assert.ok(!text.includes('private-submitted-login-code'));
+  }
+});
+test('missing application tables are distinguished from unrelated database failures',async()=>{
+  for(const table of ['credentials','plans','sessions','login_limits','meta']){
+    const b=browser();assert.equal((await b.call('session','POST',{password:b.env.OWNER_PASSWORD})).status,200);
+    b.env.DB.sqlite.exec('DROP TABLE '+table);
+    const response=table==='login_limits'?await b.call('session','POST',{password:b.env.OWNER_PASSWORD}):await b.call('state');
+    assert.equal(response.status,503);const text=await response.text();assert.match(text,/Datenbanktabellen fehlen/);assert.match(text,/npm run deploy/);assert.ok(!text.includes(b.env.OWNER_PASSWORD));assert.equal(b.provider.posts,0);
+  }
+  const b=browser();b.env.DB.before=()=>{throw new Error('private-unrelated-database-details');};
+  const response=await b.call('session','POST',{password:b.env.OWNER_PASSWORD});assert.equal(response.status,500);assert.ok(!(await response.text()).includes('private-unrelated-database-details'));
+});
 test('complete account / authoritative planning / duplicate / deletion flow preserves IDs and encrypts secrets',async()=>{
   const b=browser();await b.call('session','POST',{password:b.env.OWNER_PASSWORD});
   assert.equal((await b.call('account','PUT',{email:'test@example.invalid',password:'private-test-password'})).status,200);

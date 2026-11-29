@@ -5,9 +5,11 @@ geplant. Ein Cloudflare-Cron-Trigger prüft jede Minute fällige Pläne. Dadurch
 Anmeldung auch bei gesperrtem oder ausgeschaltetem Handy laufen. Der Nutzer muss die
 Seite zum Buchungszeitpunkt nicht geöffnet haben.
 
-**Web 0.1.1:** Der Worker-Name entspricht `vb-auto-kurs-login`. Im Dashboard gesetzte
-Laufzeitvariablen bleiben bei Deployments erhalten. Eine unvollständige Einrichtung
-nennt jetzt den fehlenden oder zu kurzen Schlüssel, ohne seinen Wert auszugeben.
+**Web 0.1.2:** Fehlende Datenbanktabellen und eine fehlende D1-Verknüpfung werden beim
+Anmelden verständlich gemeldet. Die Tabelleneinrichtung lässt sich wiederholen, ohne
+vorhandene Zugangsdaten, Pläne oder übertragene Buchungsmarkierungen zurückzusetzen.
+Der Worker-Name entspricht `vb-auto-kurs-login`. Im Dashboard gesetzte Laufzeitvariablen
+bleiben bei Deployments erhalten. Fehlende oder zu kurze Schlüssel werden ohne ihren Wert benannt.
 
 Cloudflare hat die Erstbereitstellung bestätigt. Die Einrichtung der Laufzeit-Secrets,
 der vollständige Test mit dem eigenen VeniceBeach-Webzugang und ein produktiver
@@ -99,6 +101,24 @@ nicht über den Vorlagen-Dialog. Das lässt sich ebenfalls im Browser einrichten
 Der in **Settings → Build** verwendete Cloudflare-API-Token benötigt für die Migration
 die Kontoberechtigung **D1 → Edit / Bearbeiten**. Die beiden App-Secrets gehören unter
 **Settings → Variables and Secrets** in die Laufzeit; reine Build-Variablen ersetzen sie nicht.
+
+### Zugangscode wird mit einem Datenbankfehler abgelehnt
+
+Nach dem Hinterlegen beider Laufzeit-Secrets benötigt bereits die Kursfenster-Anmeldung
+die Tabellen `login_limits` und `sessions`. Eine leere D1-Datenbank verursachte vor
+Web 0.1.2 nur die allgemeine Meldung „Die Aktion konnte nicht abgeschlossen werden“.
+Web 0.1.2 unterscheidet fehlende Tabellen von einer fehlenden Verknüpfung **DB**.
+
+Unter **Settings → Build** muss der Deploy-Befehl **npm run deploy** lauten. Dieser
+führt die Migration aus und bricht bei einem Fehler vor der Veröffentlichung ab.
+Der alleinige Befehl `npx wrangler deploy` legt keine D1-Tabellen an.
+Nach dem Speichern der Build-Einstellung erneut bereitstellen.
+
+Alternativ lässt sich eine bereits vorhandene D1-Datenbank im Browser initialisieren:
+unter **D1 → kursfenster → Console** den vollständigen Inhalt von
+[0001_initial.sql](migrations/0001_initial.sql) einfügen und ausführen.
+Diese Datei verwendet `IF NOT EXISTS` und überschreibt keine bestehenden Zeilen.
+Anschließend kann auch die reguläre Wrangler-Migration noch ausgeführt werden.
 
 [Cloudflare: Build-Einstellungen](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
@@ -249,7 +269,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-25 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
+28 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
 Sommerzeit, 64-Bit-Kurs-IDs, Verschlüsselung, private API, gleichzeitige Läufe, verlorene
 Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Die Deployment-Prüfungen
 stellen sicher, dass erst nach erfolgreicher Migration veröffentlicht wird. Zwei Browserdurchläufe prüfen

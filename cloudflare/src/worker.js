@@ -2,7 +2,16 @@ import {Provider,Failure,dayOf,offered,identifier,dayRange} from './provider.js'
 import {configured,configurationIssues,accountRow,decrypt,saveAccount,session,signIn} from './store.js';
 import {runDue} from './booking.js';
 
-const messages={unauthorized:'Bitte mit deinem Kursfenster-Zugangscode anmelden.',setup:'Die Cloudflare-Einrichtung ist noch nicht abgeschlossen.',input:'Bitte die Angaben prüfen.',network:'VeniceBeach ist gerade nicht erreichbar. Bitte erneut versuchen.',account:'Bitte VeniceBeach-Zugang und Kursberechtigung prüfen.',response:'Die Antwort des Kursplans konnte nicht gelesen werden.',course:'Der Kurs ist nicht mehr eindeutig buchbar. Bitte die Kurse neu laden.',rate:'Zu viele Anmeldeversuche. Bitte fünf Minuten warten.',conflict:'Der Kurs ist bereits geplant oder die Zugangsdaten wurden gerade geändert.'};
+const messages={unauthorized:'Bitte mit deinem Kursfenster-Zugangscode anmelden.',setup:'Die Cloudflare-Einrichtung ist noch nicht abgeschlossen.',database_binding:'Die D1-Datenbank ist im laufenden Worker nicht als DB verbunden. Bitte in Cloudflare die Datenbank-Verknüpfung DB prüfen.',database_schema:'Die Datenbanktabellen fehlen noch. Bitte in Cloudflare unter Settings → Build den Deploy-Befehl npm run deploy verwenden und erneut bereitstellen.',input:'Bitte die Angaben prüfen.',network:'VeniceBeach ist gerade nicht erreichbar. Bitte erneut versuchen.',account:'Bitte VeniceBeach-Zugang und Kursberechtigung prüfen.',response:'Die Antwort des Kursplans konnte nicht gelesen werden.',course:'Der Kurs ist nicht mehr eindeutig buchbar. Bitte die Kurse neu laden.',rate:'Zu viele Anmeldeversuche. Bitte fünf Minuten warten.',conflict:'Der Kurs ist bereits geplant oder die Zugangsdaten wurden gerade geändert.'};
+function databaseFailure(error) {
+  const visited=new Set(),tables=new Set(['credentials','plans','sessions','login_limits','meta']);
+  for(let current=error;current&&typeof current==='object'&&!visited.has(current)&&visited.size<5;current=current.cause) {
+    visited.add(current);
+    const table=typeof current.message==='string'?/\bno such table:\s*(?:main\.)?["'`]?([a-z_][a-z0-9_]*)\b/i.exec(current.message)?.[1]:null;
+    if(table&&tables.has(table.toLowerCase())) return 'database_schema';
+  }
+  return 'internal';
+}
 const security={
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
   'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
@@ -29,6 +38,7 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
       }
       try {
         if(!configured(env)) throw new Failure('setup');
+        if(typeof env.DB?.prepare!=='function') throw new Failure('database_binding');
         if(method!=='GET'&&(request.headers.get('Origin')!==url.origin||request.headers.get('X-Kursfenster')!=='1')) throw new Failure('unauthorized');
         if(path==='/api/session'&&method==='POST') {
           const input=await body(request);
@@ -44,7 +54,7 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
           const row=await accountRow(env),account=row?await decrypt(env,row.encrypted):null;
           const {results:plans}=await env.DB.prepare('SELECT id,studio_name,course_name,starts_at,opens_at,status,message,next_attempt FROM plans ORDER BY starts_at').all();
           const meta=await env.DB.prepare('SELECT last_checked FROM meta WHERE id=1').first();
-          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.1'});
+          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.2'});
         }
         if(path==='/api/account'&&method==='PUT') {
           const {email,password}=await body(request);
@@ -85,12 +95,12 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
         }
         return reply({error:'Diese Funktion ist nicht verfügbar.'},404);
       } catch(error) {
-        const code=error instanceof Failure?error.code:'internal';
+        const code=error instanceof Failure?error.code:databaseFailure(error);
         if(code==='setup') {
           // Only fixed variable names and validation reasons leave the Worker, never their values.
           return reply({error:messages.setup+' '+configurationIssues(env).join(' ')+' Bitte in Cloudflare unter Settings → Variables and Secrets speichern und bereitstellen.'},503);
         }
-        return reply({error:messages[code]??'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'},code==='unauthorized'?401:code==='setup'?503:code==='rate'?429:code==='internal'?500:400);
+        return reply({error:messages[code]??'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'},code==='unauthorized'?401:['setup','database_binding','database_schema'].includes(code)?503:code==='rate'?429:code==='internal'?500:400);
       }
     },
     async scheduled(_event,env,ctx) { ctx.waitUntil(runDue(env,{client,clock})); }
