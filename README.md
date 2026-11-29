@@ -19,15 +19,16 @@ Projekts; die bisherigen Downloads bleiben als Archiv erhalten.
 
 ## Web-App für iPhone und Android
 
-Unter [cloudflare/](cloudflare/README.md) ist eine private Web-App für **Cloudflare
-Workers Free** vorbereitet. Cloudflare prüft geplante VeniceBeach-Kurse jede Minute;
-das Handy kann dabei gesperrt oder ausgeschaltet sein. Auf dem iPhone lässt sich
-die Seite in Safari zum Home-Bildschirm hinzufügen.
+Unter [cloudflare/](cloudflare/README.md) liegt **Kursfenster Web 0.2.0** für
+**Cloudflare Workers Free**. Persönliche Benutzerkonten trennen VeniceBeach-Zugänge
+und Kurspläne. Der Betreiber lädt weitere Personen per Link ein; sein ursprünglicher
+Zugangscode bleibt privat. Bestehende Pläne werden beim Update übernommen.
+Cloudflare prüft geplante Kurse jede Minute; das Handy kann gesperrt oder ausgeschaltet
+sein. Auf dem iPhone lässt sich die Seite in Safari zum Home-Bildschirm hinzufügen.
 
-Die Web-App wurde lokal getestet. Für die Veröffentlichung fehlen noch ein eigenes
-Cloudflare-Konto, die Einrichtung der Datenbank und die privaten Secrets. Eine echte
-Buchung und der produktive Cron-Trigger sind noch nicht geprüft.
-[Einrichtung und Verwendung](cloudflare/README.md).
+[Einrichtung, Übernahme des bisherigen Zugangs und Einladungen](cloudflare/README.md).
+Der produktive Dienst wurde vom Betreiber erfolgreich verwendet. Die Erweiterung ist
+mit simulierten Buchungen getestet; es wurden dafür keine echten Kurse gebucht.
 
 ## iOS-Port
 

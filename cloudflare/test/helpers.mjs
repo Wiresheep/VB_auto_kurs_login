@@ -5,17 +5,17 @@ import {saveAccount} from '../src/store.js';
 
 // Execute production SQL against SQLite, including conditional updates and uniqueness constraints.
 export class D1 {
-  constructor(){this.sqlite=new DatabaseSync(':memory:');this.sqlite.exec(readFileSync(new URL('../migrations/0001_initial.sql',import.meta.url),'utf8'));}
+  constructor({legacyOnly=false}={}){this.sqlite=new DatabaseSync(':memory:');for(const file of (legacyOnly?['0001_initial.sql']:['0001_initial.sql','0002_multi_user.sql']))this.sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));}
   prepare(sql){const db=this;let args=[];return {
     bind(...values){args=values;return this;},
-    async execute(kind){db.before?.(sql);const stmt=db.sqlite.prepare(sql);let result;
+    execute(kind){db.before?.(sql);const stmt=db.sqlite.prepare(sql);let result;
       if(kind==='first')result=stmt.get(...args)??null;
       if(kind==='all')result={results:stmt.all(...args)};
       if(kind==='run')result={meta:{changes:Number(stmt.run(...args).changes)}};
       db.after?.(sql,result);return result;
     },first(){return this.execute('first');},all(){return this.execute('all');},run(){return this.execute('run');}
   };}
-  async batch(statements){this.sqlite.exec('BEGIN');try{const results=[];for(const s of statements)results.push(await s.run());this.sqlite.exec('COMMIT');return results;}catch(e){this.sqlite.exec('ROLLBACK');throw e;}}
+  batch(statements){this.sqlite.exec('BEGIN');try{const results=[];for(const s of statements)results.push(s.run());this.sqlite.exec('COMMIT');return results;}catch(e){this.sqlite.exec('ROLLBACK');throw e;}}
 }
 export const NOW=Date.parse('2026-11-27T08:00:00Z');
 export function sample(startsAt=NOW+23*3600000){return course({
@@ -30,6 +30,7 @@ export async function fixture(c=sample()){
   const account=await env.DB.prepare('SELECT * FROM credentials').first(),id=crypto.randomUUID();
   await env.DB.prepare('INSERT INTO plans(id,account_id,occurrence_id,studio_id,studio_name,course_name,starts_at,opens_at,next_attempt) VALUES(?,?,?,?,?,?,?,?,?)')
     .bind(id,account.account_id,c.id,c.studioId,'VeniceBeach Grünstadt',c.name,c.startsAt,c.startsAt-86400000,c.startsAt-86400000).run();
+  await env.DB.prepare('INSERT INTO plan_owners(plan_id,user_id) VALUES(?,?)').bind(id,'owner').run();
   return {env,id,c,plan:()=>env.DB.prepare('SELECT * FROM plans WHERE id=?').bind(id).first()};
 }
 export function fakeProvider(c=sample()){

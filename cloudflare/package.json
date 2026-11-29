@@ -1,14 +1,22 @@
 {
   "name": "kursfenster-cloudflare",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "cloudflare": {
     "bindings": {
-      "DB": { "description": "Private Kurspläne und verschlüsselte VeniceBeach-Zugangsdaten. Eine neue D1-Datenbank im Free-Tarif verwenden." },
-      "APP_SECRET": { "description": "Separater zufälliger Verschlüsselungsschlüssel: mindestens 32 Zeichen, empfohlen 64. Im Passwortmanager erzeugen. Nicht den Zugangscode verwenden und später nicht ersetzen." },
-      "OWNER_PASSWORD": { "description": "Dein persönlicher Kursfenster-Zugangscode: mindestens 20 Zeichen. Im Passwortmanager speichern. Kein VeniceBeach- oder Cloudflare-Passwort." }
+      "DB": {
+        "description": "Private Kurspläne und verschlüsselte VeniceBeach-Zugangsdaten. Eine neue D1-Datenbank im Free-Tarif verwenden."
+      },
+      "APP_SECRET": {
+        "description": "Separater zufälliger Verschlüsselungsschlüssel: mindestens 32 Zeichen, empfohlen 64. Im Passwortmanager erzeugen. Nicht den Zugangscode verwenden und später nicht ersetzen."
+      },
+      "OWNER_PASSWORD": {
+        "description": "Privater einmaliger Übernahmecode für das Betreiberkonto: mindestens 20 Zeichen. Nicht an Nutzer weitergeben."
+      }
     }
   },
   "scripts": {
@@ -16,7 +24,7 @@
     "test:runtime": "node --test --test-isolation=none test/runtime/*.test.mjs",
     "test:ui": "playwright test",
     "dev": "wrangler dev --port 3000",
-    "build": "wrangler deploy --dry-run --outdir dist",
+    "build": "node scripts/generate-schema.mjs && wrangler deploy --dry-run --outdir dist",
     "deploy": "node scripts/deploy.mjs",
     "secret:init": "node scripts/init-secret.mjs",
     "migrate:local": "wrangler d1 migrations apply DB --local",

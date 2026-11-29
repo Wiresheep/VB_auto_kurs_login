@@ -52,7 +52,7 @@ test('missing D1 binding is actionable and never discloses login input',async()=
   }
 });
 test('missing application tables are distinguished from unrelated database failures',async()=>{
-  for(const table of ['credentials','plans','sessions','login_limits','meta']){
+  for(const table of ['user_credentials','plans','sessions','login_limits','meta']){
     const b=browser();assert.equal((await b.call('session','POST',{password:b.env.OWNER_PASSWORD})).status,200);
     b.env.DB.sqlite.exec('DROP TABLE '+table);
     const response=table==='login_limits'?await b.call('session','POST',{password:b.env.OWNER_PASSWORD}):await b.call('state');

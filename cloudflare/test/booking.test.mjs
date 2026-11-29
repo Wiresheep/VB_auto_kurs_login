@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runDue} from '../src/booking.js';
 import {Failure} from '../src/provider.js';
-import {saveAccount} from '../src/store.js';
+import {saveAccount,deleteAccount} from '../src/store.js';
 import {NOW,sample,fixture,fakeProvider} from './helpers.mjs';
 
 test('future opening sends nothing; confirmed booking persists a marker before the only POST',async()=>{
@@ -44,7 +44,7 @@ test('an expired worker lease prevents its POST and can be safely reclaimed',asy
   api.login=async()=>{};await runDue(f.env,{client:()=>api,clock:()=>now});assert.equal(api.posts,1);
 });
 test('credential change or plan removal during preparation prevents submission',async()=>{
-  for(const mutate of [async f=>saveAccount(f.env,{email:'other@example.invalid',password:'other-test-password'}),async f=>f.env.DB.prepare('DELETE FROM credentials').run(),async f=>f.env.DB.prepare('DELETE FROM plans').run()]){
+  for(const mutate of [async f=>saveAccount(f.env,{email:'other@example.invalid',password:'other-test-password'}),async f=>deleteAccount(f.env,'owner'),async f=>f.env.DB.prepare('DELETE FROM plans').run()]){
     const f=await fixture(),api=fakeProvider(f.c);api.login=()=>mutate(f);
     await runDue(f.env,{client:()=>api,clock:()=>NOW});assert.equal(api.posts,0);
   }

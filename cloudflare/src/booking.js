@@ -1,5 +1,6 @@
 import {Provider,Failure,dayOf,bookable} from './provider.js';
 import {accountRow,decrypt,configured} from './store.js';
+import {ensureSchema} from './schema.js';
 
 function match(plan,courses) {
   const found=courses.filter(c=>c.id===plan.occurrence_id);
@@ -8,8 +9,9 @@ function match(plan,courses) {
 }
 export async function runDue(env,{client=()=>new Provider(),clock=()=>Date.now()}={}) {
   if(!configured(env)) return;
+  await ensureSchema(env);
   const now=clock();
-  const {results}=await env.DB.prepare("SELECT * FROM plans WHERE opens_at<=? AND lease_until<=? AND ((status IN ('planned','retry','processing') AND COALESCE(next_attempt,opens_at)<=?) OR (status='verify' AND next_attempt IS NOT NULL AND next_attempt<=?)) ORDER BY opens_at,id LIMIT 3")
+  const {results}=await env.DB.prepare("SELECT p.*,o.user_id FROM plans p JOIN plan_owners o ON o.plan_id=p.id JOIN app_users u ON u.id=o.user_id WHERE u.disabled_at IS NULL AND opens_at<=? AND lease_until<=? AND ((status IN ('planned','retry','processing') AND COALESCE(next_attempt,opens_at)<=?) OR (status='verify' AND next_attempt IS NOT NULL AND next_attempt<=?)) ORDER BY opens_at,p.id LIMIT 3")
     .bind(now,now,now,now).all();
   for(const plan of results) {
     const token=crypto.randomUUID(),verify=plan.status==='verify';
@@ -22,7 +24,7 @@ export async function runDue(env,{client=()=>new Provider(),clock=()=>Date.now()
     const unconfirmed=()=>finish('verify','Teilnahme noch nicht bestätigt. Es wird keine zweite Buchung gesendet.',plan.checks+1<3&&clock()<plan.starts_at+86400000?clock()+300000:null,plan.checks+1);
     try {
       if(!verify&&plan.starts_at<=clock()) { await finish('expired','Der Kurs hat begonnen. Es wurde nichts gebucht.');continue; }
-      const row=await accountRow(env);
+      const row=await accountRow(env,plan.user_id);
       if(!row||row.account_id!==plan.account_id) throw new Failure('account');
       const api=client();await api.login(await decrypt(env,row.encrypted));
       const c=match(plan,await api.courses(dayOf(plan.starts_at),plan.studio_id));
@@ -30,8 +32,8 @@ export async function runDue(env,{client=()=>new Provider(),clock=()=>Date.now()
       if(verify) { await unconfirmed();continue; }
       bookable(c,clock());
       // Atomic commit boundary. An expired lease, deletion or changed account prevents the POST.
-      const marker=await env.DB.prepare("UPDATE plans SET status='verify',message='Buchung wird übertragen.',next_attempt=?,checks=0 WHERE id=? AND status='processing' AND run_token=? AND lease_until>? AND EXISTS(SELECT 1 FROM credentials WHERE id=1 AND revision=? AND account_id=?)")
-        .bind(clock()+300000,plan.id,token,clock(),row.revision,plan.account_id).run();
+      const marker=await env.DB.prepare("UPDATE plans SET status='verify',message='Buchung wird übertragen.',next_attempt=?,checks=0 WHERE id=? AND status='processing' AND run_token=? AND lease_until>? AND EXISTS(SELECT 1 FROM user_credentials c JOIN app_users u ON u.id=c.user_id WHERE c.user_id=? AND c.revision=? AND c.account_id=? AND u.disabled_at IS NULL)")
+        .bind(clock()+300000,plan.id,token,clock(),plan.user_id,row.revision,plan.account_id).run();
       if(marker.meta.changes!==1) continue;
       submitted=true;
       try { await api.join(c); } catch { /* A timed-out POST can already have been accepted. Never repeat it. */ }

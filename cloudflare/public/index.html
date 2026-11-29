@@ -14,27 +14,42 @@
   <section id="login" class="card login">
     <p class="eyebrow">DEIN PERSÖNLICHER KURSPLANER</p><h1>Deine nächsten Kurse.</h1>
     <p class="muted">Einmal planen. Cloudflare übernimmt die Anmeldung, auch wenn dein Handy gesperrt ist.</p>
-    <form id="login-form"><label for="access">Dein Kursfenster-Zugangscode</label><input id="access" name="password" type="password" autocomplete="current-password" required maxlength="256">
-    <p class="hint">Den Zugangscode legst du bei der Einrichtung fest. Deine VeniceBeach-Anmeldung verbindest du im nächsten Schritt.</p>
-    <button class="primary" type="submit">Kursfenster öffnen</button></form>
+    <h2 id="auth-title">Bei Kursfenster anmelden</h2><p id="auth-copy" class="hint">Dein persönlicher Zugang. VeniceBeach verbindest du anschließend separat.</p>
+    <form id="login-form">
+      <label id="auth-email-label">Kursfenster-E-Mail<input id="auth-email" type="email" autocomplete="username" required maxlength="254"></label>
+      <label id="auth-password-label"><span id="auth-password-text">Kursfenster-Passwort</span><input id="auth-password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <label id="auth-repeat-label" hidden>Passwort wiederholen<input id="auth-repeat" type="password" autocomplete="new-password" maxlength="256"></label>
+      <label id="owner-code-label" hidden>Bisheriger Kursfenster-Zugangscode<input id="owner-code" type="password" autocomplete="off" maxlength="256"></label>
+      <button id="auth-submit" class="primary" type="submit">Kursfenster öffnen</button>
+    </form>
+    <div class="auth-links"><button id="auth-back" class="quiet" hidden>Zur Anmeldung</button><button id="auth-register" class="quiet" hidden>Konto erstellen</button><button id="auth-claim" class="secondary" hidden>Bisherigen Zugang übernehmen</button><button id="auth-legacy" class="quiet" hidden>Mit bisherigem Zugangscode anmelden</button></div>
+    <p id="auth-help" class="hint">Noch kein Konto oder Passwort vergessen? Bitte den Betreiber um einen Einladungs- oder Rücksetzungslink bitten.</p>
   </section>
   <section id="dashboard" hidden>
     <div class="intro"><p class="eyebrow">PLANEN. ANMELDEN. TRAINIEREN.</p><h1>Dein nächster Kurs.</h1><p class="muted">Du wählst den Kurs. Die Anmeldung läuft über Cloudflare.</p></div>
+    <section id="claim-banner" class="card" hidden><h2>Deinen Zugang übernehmen</h2><p>Lege einmal deine persönliche E-Mail und ein Passwort fest. Deine bisherigen Kurse und dein VeniceBeach-Zugang bleiben erhalten. Danach kannst du weitere Personen einladen.</p><button id="claim-existing" class="primary">Persönliches Konto einrichten</button></section>
     <section class="card status-card"><div class="status-heading"><span id="status-dot" class="dot"></span><h2 id="automation-title">Automatik vorbereiten</h2></div><p id="automation-copy"></p><p id="last-check" class="hint"></p><button id="connect" class="secondary">VeniceBeach verbinden</button></section>
     <section class="card"><h2>Kurs aussuchen</h2><form id="search-form"><div class="fields"><label>Studio<select id="studio" name="studio" required><option value="">Studios werden geladen …</option></select></label><label>Tag<input id="day" type="date" name="day" required></label></div><button class="primary" type="submit">Kurse laden</button></form></section>
     <section aria-labelledby="courses-title"><div class="section-title"><h2 id="courses-title">Deine Kursauswahl</h2><span id="course-count" class="muted"></span></div><div id="courses" class="stack"><p class="empty">Wähle dein Studio und den gewünschten Tag.</p></div></section>
     <section aria-labelledby="plans-title"><div class="section-title"><h2 id="plans-title">Deine geplanten Kurse</h2><button id="refresh" class="quiet">Aktualisieren</button></div><div id="plans" class="stack"></div></section>
     <aside class="card install"><h2>Wie eine App öffnen</h2><p>Auf dem iPhone in Safari <strong>Teilen</strong> und <strong>Zum Home-Bildschirm</strong> wählen. Die Anmeldung läuft auf Cloudflare weiter, auch wenn du diese Seite schließt.</p><p class="hint">Die Prüfung erfolgt im Minutentakt. Zeitpunkt und freie Plätze sind nicht garantiert.</p></aside>
   </section>
-  <footer>Kursfenster Web 0.1.3 · Unabhängige App für VeniceBeach</footer>
+  <footer>Kursfenster Web 0.2.0 · Unabhängige App für VeniceBeach</footer>
 </main>
-<dialog id="account-dialog"><form id="account-form" class="dialog-body"><div class="section-title"><h2>Webzugang & Einstellungen</h2><button class="quiet close-dialog" type="button" aria-label="Einstellungen schließen">Schließen</button></div>
+<dialog id="account-dialog"><div class="dialog-body"><div class="section-title"><h2>Dein Konto</h2><button class="quiet close-dialog" type="button" aria-label="Einstellungen schließen">Schließen</button></div>
+  <p id="signed-in" class="hint"></p><h3>VeniceBeach verbinden</h3><form id="account-form">
   <p class="muted">Cloudflare benötigt deinen VeniceBeach-Webzugang, um Kurse bei geschlossenem Handy anzumelden. Die Zugangsdaten werden verschlüsselt in deiner Cloudflare-Datenbank gespeichert.</p>
-  <label>E-Mail<input id="email" type="email" name="email" autocomplete="username" maxlength="200" required></label>
+  <label>VeniceBeach-E-Mail<input id="email" type="email" name="email" autocomplete="username" maxlength="200" required></label>
   <label>VeniceBeach-Passwort<input id="password" type="password" name="password" autocomplete="current-password" maxlength="512" required></label>
   <button class="primary" type="submit">Prüfen & speichern</button><p class="hint">Beim Prüfen wird noch kein Kurs gebucht. Bestehende Pläne bleiben an ihren bisherigen Account gebunden.</p>
-  <button id="delete-account" class="danger" type="button">Webzugang löschen</button><button id="logout" class="secondary" type="button">Auf diesem Gerät abmelden</button>
-</form></dialog>
+  </form><button id="delete-account" class="danger" type="button">Webzugang löschen</button>
+  <details id="password-settings"><summary>Kursfenster-Passwort ändern</summary><form id="password-form"><label>Bisheriges Passwort<input id="current-password" type="password" autocomplete="current-password" required maxlength="256"></label><label>Neues Passwort<input id="new-password" type="password" autocomplete="new-password" minlength="15" maxlength="256" required></label><label>Neues Passwort wiederholen<input id="repeat-password" type="password" autocomplete="new-password" minlength="15" maxlength="256" required></label><p class="hint">Mindestens 15 Zeichen. Andere Geräte werden abgemeldet. Deine Kurspläne laufen weiter.</p><button class="primary" type="submit">Passwort speichern</button></form></details>
+  <button id="manage-users" class="secondary" type="button" hidden>Personen & Einladungen</button><button id="logout" class="secondary" type="button">Auf diesem Gerät abmelden</button><button id="delete-user" class="danger" type="button" hidden>Kursfenster-Konto löschen</button>
+</div></dialog>
+<dialog id="admin-dialog"><div class="dialog-body"><div class="section-title"><h2>Personen & Einladungen</h2><button class="quiet close-dialog" type="button" aria-label="Verwaltung schließen">Schließen</button></div><p class="muted">Jede Person erhält ein eigenes Konto und verbindet ihren eigenen VeniceBeach-Zugang. Deinen bisherigen Zugangscode behältst du für dich.</p><button id="create-invite" class="primary">Einladungslink erstellen</button>
+  <div id="share-link" hidden><label><span id="share-title">Einladungslink</span><input id="share-value" type="text" readonly></label><button id="copy-link" class="secondary">Link kopieren</button><p id="share-expiry" class="hint"></p></div>
+  <h3>Benutzerkonten</h3><div id="users" class="stack"></div><details><summary>Registrierung ohne Einladung</summary><p class="hint">Wenn du diese Option aktivierst, kann jede Person mit der App-Adresse ein Konto erstellen. Es sind höchstens 100 Konten vorgesehen; alle teilen sich die verfügbare Kapazität.</p><label class="check"><input id="registration-open" type="checkbox">Öffentliche Registrierung erlauben</label></details>
+</div></dialog>
 <dialog id="plan-dialog"><div class="dialog-body"><p class="eyebrow">AUTOMATISCHE ANMELDUNG</p><h2 id="plan-name"></h2><dl id="plan-summary"></dl><p>Nach dem Speichern versucht Cloudflare die Anmeldung ab dem Öffnen des 24-Stunden-Fensters. Ist es bereits offen, kann der nächste Prüflauf den Kurs anmelden.</p><p class="hint">Eine erfolgreiche Teilnahme wird anschließend beim Anbieter geprüft.</p><button id="confirm-plan" class="primary">Automatische Buchung planen</button><button class="secondary close-dialog">Abbrechen</button></div></dialog>
 <noscript>Für die Kursplanung muss JavaScript aktiviert sein.</noscript>
 </body></html>

@@ -1,144 +1,127 @@
 # Kursfenster Web · Cloudflare Workers Free
 
-Eine private Web-App für iPhone und Android. Kurse werden über den VeniceBeach-Webzugang
-geplant. Ein Cloudflare-Cron-Trigger prüft jede Minute fällige Pläne. Dadurch kann die
-Anmeldung auch bei gesperrtem oder ausgeschaltetem Handy laufen. Der Nutzer muss die
-Seite zum Buchungszeitpunkt nicht geöffnet haben.
+Web-App für iPhone und Android mit persönlichen Konten. Jede Person verbindet ihren
+eigenen VeniceBeach-Webzugang und sieht ihre eigenen Kurspläne. Cloudflare prüft jede
+Minute fällige Anmeldungen, auch bei geschlossenem Browser und ausgeschaltetem Handy.
+Unabhängiges Projekt, keine offizielle VeniceBeach-App.
 
-**Web 0.1.3:** Der VeniceBeach-Abruf verwendet den von Workers unterstützten Modus
-`redirect: manual` und ruft die native Fetch-Funktion über einen Wrapper auf. Der
-frühere Modus `error` und der Aufruf als gespeicherte Objektmethode wurden von Workers
-bereits vor dem Versand mit einer Ausnahme abgelehnt. Das erschien fälschlich als
-Nichterreichbarkeit. Weiterleitungen werden
-weiterhin abgelehnt; Zugangsdaten werden nicht an ein Weiterleitungsziel geschickt.
-Die Verbindung ist zusätzlich mit der tatsächlichen Workers-Fetch-Implementierung getestet.
+## Update auf Web 0.2.0
 
-Seit Web 0.1.2 werden fehlende Datenbanktabellen und eine fehlende D1-Verknüpfung beim
-Anmelden verständlich gemeldet. Die Tabelleneinrichtung lässt sich wiederholen, ohne
-vorhandene Zugangsdaten, Pläne oder übertragene Buchungsmarkierungen zurückzusetzen.
-Der Worker-Name entspricht `vb-auto-kurs-login`. Im Dashboard gesetzte Laufzeitvariablen
-bleiben bei Deployments erhalten. Fehlende oder zu kurze Schlüssel werden ohne ihren Wert benannt.
+Die Datenbank wird beim ersten API-Aufruf oder Prüflauf automatisch erweitert. Bereits
+gespeicherte Zugangsdaten, Pläne, Sitzungen und Buchungsmarkierungen werden dem bisherigen
+Betreiberkonto zugeordnet. IDs, Status, Sperrfristen und Zeitpunkte bleiben erhalten.
+Es müssen keine Secrets ersetzt und keine SQL-Befehle manuell ausgeführt werden.
 
-Cloudflare hat die Erstbereitstellung bestätigt. Die Einrichtung der Laufzeit-Secrets,
-der vollständige Test mit dem eigenen VeniceBeach-Webzugang und ein produktiver
-Buchungstest stehen noch aus. Diese Entwicklungsumgebung kann den Live-Dienst wegen
-ihrer Netzwerkfreigaben nicht direkt prüfen. Es wurden hier keine echten Kurse gebucht.
+1. Die App-Adresse öffnen und gegebenenfalls neu laden. Unten steht **Web 0.2.0**.
+2. **Bisherigen Zugang übernehmen** wählen. Bei bestehender Sitzung stattdessen
+   **Persönliches Konto einrichten** auf der Startseite wählen.
+3. Den bisherigen Kursfenster-Zugangscode (`OWNER_PASSWORD`), eine eigene E-Mail und
+   ein neues persönliches Passwort mit mindestens 15 Zeichen eingeben.
+4. Die bisherigen Kurse und der verbundene VeniceBeach-Zugang bleiben erhalten.
+   Anschließend meldet sich auch der Betreiber mit seiner persönlichen E-Mail und
+   seinem neuen Passwort an. Der bisherige Code ermöglicht dann keine Anmeldung mehr.
+5. Unter **Einstellungen → Personen & Einladungen → Einladungslink erstellen** einen
+   Link erzeugen und der gewünschten Person selbst weitergeben.
 
-## Zuerst: kostenloses Konto
+**OWNER_PASSWORD und APP_SECRET niemals an andere Nutzer weitergeben.** Beide bleiben
+private Laufzeit-Secrets des Betreibers. Vor der Übernahme funktioniert zur Umstellung
+auch **Mit bisherigem Zugangscode anmelden**. Nach der Übernahme entfällt diese
+Möglichkeit. Bestehende alte Sitzungen werden dabei ungültig.
 
-1. [Cloudflare-Konto erstellen](https://dash.cloudflare.com/sign-up) und E-Mail bestätigen.
-2. **Workers Free** verwenden. Eine eigene Domain ist nicht erforderlich; die App erhält
-   eine HTTPS-Adresse unter `workers.dev`.
-3. Keine Zugangsdaten oder API-Schlüssel in GitHub oder im Chat hinterlegen.
+## Weitere Personen einladen
 
-## Im Browser einrichten (empfohlen)
+Ein Einladungslink ist sieben Tage gültig und genau einmal verwendbar. Die eingeladene
+Person legt ihre eigene E-Mail und ihr eigenes Passwort fest, verbindet ihren eigenen
+VeniceBeach-Zugang und plant ihre Kurse. Weder der Betreiber-Zugangscode noch ein
+Cloudflare-Konto werden dafür benötigt. Links werden nicht automatisch versendet.
+
+Standardmäßig ist die Registrierung nur mit Einladung möglich. Der Betreiber kann
+unter **Personen & Einladungen → Registrierung ohne Einladung** die öffentliche
+Registrierung ausdrücklich einschalten. Insgesamt sind höchstens 100 Konten vorgesehen.
+Diese Obergrenze ist keine Zusage zur verfügbaren Buchungskapazität im kostenlosen Tarif.
+
+Der Betreiber sieht in der App E-Mail, Rolle und Sperrstatus der Benutzerkonten. Er kann
+Mitglieder sperren oder freigeben und einmalige Passwort-Rücksetzungslinks erzeugen.
+Eine Sperre beendet deren Sitzungen und pausiert neue Buchungsübertragungen.
+Bereits übertragene Buchungen werden dadurch nicht storniert. Gesperrte Konten erhalten
+keinen neuen Rücksetzungslink, bis sie wieder freigegeben sind.
+
+Rücksetzungslinks gelten eine Stunde, sind an Konto und E-Mail gebunden und funktionieren
+einmal. Bei vergessenem Passwort bitte den Betreiber kontaktieren. Es gibt keinen
+E-Mail-Versand und keine automatische E-Mail-Verifikation; die eingetragene E-Mail dient
+als Anmeldename. Eine Passwortänderung entwertet die anderen Sitzungen dieses Kontos.
+Kurspläne und Webzugang bleiben erhalten.
+
+## Auf dem iPhone oder Android verwenden
+
+1. Die veröffentlichte HTTPS-Adresse öffnen und persönlich anmelden.
+2. **VeniceBeach verbinden** wählen. E-Mail und Passwort des VeniceBeach-Webzugangs
+   werden mit der Kursberechtigung geprüft und verschlüsselt gespeichert. Dabei wird
+   kein Kurs gebucht. Das Kursfenster-Passwort ist davon unabhängig.
+3. Studio und Datum wählen, **Kurse laden**, einen Kurs aussuchen und
+   **Automatische Buchung planen** bestätigen. Das ist die Freigabe für diesen Kurs.
+4. Cloudflare versucht die Anmeldung frühestens 24 Stunden vor Kursbeginn. Ist das
+   Fenster bereits offen, übernimmt der nächste verfügbare Prüflauf den Versuch.
+5. Auf dem iPhone in Safari **Teilen → Zum Home-Bildschirm** wählen. Ein Apple-
+   Entwicklerkonto oder eine Veröffentlichung im App Store ist dafür nicht nötig.
+
+Die Studioauswahl verändert die VeniceBeach-App nicht. Android-/Swift-App-Pläne werden
+nicht importiert. Unterschiedliche VeniceBeach-Mitgliedschaften können denselben Kurs
+planen. Dieselbe Mitgliedschaft kann denselben Kurs insgesamt nur einmal planen,
+auch wenn sie in mehreren Kursfenster-Konten verbunden ist.
+
+**Plan entfernen** storniert keine Teilnahme. **Auf diesem Gerät abmelden** beendet
+nur die Sitzung; gespeicherte Pläne laufen weiter. **Webzugang löschen** verhindert neue
+Übertragungen, sofern die Löschung vor der dauerhaften Buchungsmarkierung wirksam wird.
+Mitglieder können ihr Kursfenster-Konto samt Webzugang und Plänen in den Einstellungen
+löschen. Bereits übertragene Buchungen können noch abgeschlossen werden und müssen bei
+VeniceBeach selbst storniert werden. Das Betreiberkonto ist in der App nicht löschbar.
+
+## Cloudflare erstmals einrichten
+
+Benötigt werden ein kostenloses Cloudflare-Konto, Workers Free und eine D1-Datenbank.
+Eine eigene Domain und ein zusätzlicher Server sind nicht erforderlich.
 
 [Kursfenster auf Cloudflare einrichten](https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2FWiresheep%2FVB_auto_kurs_login%2Ftree%2Fmain%2Fcloudflare)
 
-1. Den Link öffnen und im eigenen Cloudflare-Konto anmelden. GitHub verbinden, wenn
-   Cloudflare danach fragt.
-2. Für die neue Projektkopie einen freien Namen wie **kursfenster-web** verwenden.
-   Cloudflare kopiert nur diesen Web-App-Unterordner in ein neues Repository; Android
-   und der Swift-Port bleiben im bisherigen Projekt. Spätere Änderungen am ursprünglichen
-   Projekt werden dadurch nicht automatisch in die neue Kopie übernommen.
-3. Die vorgeschlagene **D1-Datenbank** neu anlegen lassen und beim **Free-Tarif** bleiben.
-   Die Ressourcen-ID wird vom Einrichtungsdialog in die Projektkopie eingetragen.
-4. Die privaten Werte im Cloudflare-Dialog eingeben und im Passwortmanager aufbewahren:
-   **OWNER_PASSWORD** ist dein neuer Kursfenster-Zugangscode mit mindestens 20 Zeichen.
+Der Vorlagen-Dialog kann den Unterordner als eigenes Repository kopieren und D1 anlegen.
+Eine solche Kopie erhält spätere Änderungen am Originalprojekt nicht automatisch.
+Bei einer manuellen Verbindung des ursprünglichen Repositorys gelten:
+
+| Einstellung | Wert |
+| --- | --- |
+| Root directory / Stammverzeichnis | `cloudflare` |
+| Build command | `npm ci && npm run build` |
+| Deploy command | `npm run deploy` |
+| Node.js | 24 |
+
+Bei einer reinen Web-App-Kopie liegt `package.json` bereits im Stammverzeichnis; dort
+Root directory leer lassen. Ein falsches Stammverzeichnis verursacht die Meldung
+`Could not detect a directory containing static files`.
+
+1. Unter **Storage & databases → D1 → Create database** eine Datenbank anlegen.
+2. Deren **Database ID** in `wrangler.jsonc` unter `database_id` eintragen. Der Bindingname
+   bleibt **DB**. Bei einer eigenen Instanz auch den Worker-Namen passend ändern.
+3. Unter **Workers & Pages → dein Worker → Settings → Variables and Secrets** diese
+   Laufzeitwerte als **Secret** speichern. Reine **Build**-Variablen ersetzen sie nicht:
+   **OWNER_PASSWORD** ist ein privater zufälliger Übernahmecode mit mindestens 20 Zeichen.
    **APP_SECRET** ist ein anderer zufälliger Schlüssel mit mindestens 32, empfohlen
-   64 Zeichen, den der Passwortmanager erzeugt. Die Beispiel-Datei enthält nur leere
-   Felder; keine echten Werte in GitHub eintragen.
-5. Build-Befehl **npm ci && npm run build**, Deploy-Befehl **npm run deploy** verwenden und
-   **Deploy / Bereitstellen** bestätigen. Falls ein Stammverzeichnis gefragt wird:
-   Bei der reinen Web-App-Kopie liegt `package.json` direkt im Stammverzeichnis.
-   Bei einer Verbindung zum ursprünglichen Repository `VB_auto_kurs_login` stattdessen
-   **cloudflare** als Stammverzeichnis eintragen. Node.js 24 ist über
-   `.node-version` festgelegt. Der Deploy-Befehl legt zuerst die Datenbanktabellen an.
-6. Nach erfolgreichem Deployment die ausgegebene **workers.dev**-Adresse öffnen.
-   Erst dort den Kursfenster-Code eingeben und den VeniceBeach-Webzugang verbinden.
+   64 Zeichen. Beide im Passwortmanager aufbewahren; bei Updates unverändert lassen.
+4. Speichern und bereitstellen. Die Worker-URL muss aktiviert sein. Nach erfolgreichem
+   Build die `workers.dev`-Adresse öffnen und das Betreiberkonto wie oben übernehmen.
+5. Nach einigen Minuten prüfen, ob **Zuletzt geprüft** aktualisiert wird. Der Minuten-
+   Trigger steht in `wrangler.jsonc`; neue Trigger können bis zu 15 Minuten benötigen.
 
-Falls Cloudflare die beiden Secrets nicht im Einrichtungsdialog anbietet, vor der
-Verwendung im Worker unter **Settings → Variables and Secrets → Add → Secret**
-setzen und speichern/veröffentlichen. Ohne gültige Secrets bleibt die API gesperrt.
-Der Verschlüsselungsschlüssel darf bei späteren Updates nicht neu erzeugt werden.
+Fehlende oder zu kurze Secrets werden ohne ihren Wert benannt. `keep_vars: true` erhält
+im Dashboard gesetzte Variablen. Fehlendes **DB** wird gesondert gemeldet. Die automatische
+Tabelleneinrichtung benötigt die funktionierende D1-Verknüpfung. Der reguläre Deploy-
+Befehl führt zusätzlich die versionierten Migrationen vor der Veröffentlichung aus;
+dessen Build-Token benötigt dafür **D1 → Edit**. Ein Migrationsfehler stoppt diesen Deploy.
+Die Migrationen sind wiederholbar und überschreiben keine bestehenden Datensätze.
 
-Bei **„Die Cloudflare-Einrichtung ist noch nicht abgeschlossen“** nennt Web 0.1.1
-zusätzlich den betroffenen Schlüssel: **fehlt im laufenden Worker** oder **ist zu kurz**.
-Unter **Workers & Pages → vb-auto-kurs-login → Settings → Variables and Secrets**
-die Namen exakt prüfen, als Secret mit den oben angegebenen Mindestlängen speichern
-und veröffentlichen. Reine Build-Variablen stehen dem laufenden Worker nicht zur Verfügung.
-Es müssen keine Werte zur Diagnose weitergegeben werden. `keep_vars: true` erhält
-auch im Dashboard gesetzte Textvariablen bei späteren Deployments; für Passwörter und
-Schlüssel weiterhin den Typ **Secret** verwenden.
+### Alternativ per Computer
 
-Dieser Browserweg folgt Cloudflares
-[Deploy-to-Cloudflare-Verfahren](https://developers.cloudflare.com/workers/platform/deploy-buttons/).
-Der Link und die Projektvorbereitung sind vorhanden; die Einrichtung im persönlichen
-Cloudflare-Konto ist noch nicht durchlaufen und der produktive Dienst noch nicht geprüft.
-
-### Build findet keine Dateien oder Abhängigkeiten
-
-Zeigt das Protokoll `No dependencies detected` und anschließend
-`Could not detect a directory containing static files`, wird der Ordner mit der
-Web-App nicht erkannt. Im Cloudflare-Worker unter **Settings → Build** diese Werte
-kontrollieren und speichern:
-
-| Einstellung | Ursprüngliches Repository `VB_auto_kurs_login` | Reine Web-App-Kopie |
-| --- | --- | --- |
-| Root directory / Stammverzeichnis | `cloudflare` | leer bzw. `/` |
-| Build command | `npm ci && npm run build` | `npm ci && npm run build` |
-| Deploy command | `npm run deploy` | `npm run deploy` |
-
-Entscheidend ist der Ordner, in dem **package.json und wrangler.jsonc nebeneinander**
-liegen. Danach den Build erneut starten; gespeicherte Build-Einstellungen werden
-beim erneuten Versuch übernommen. `npx wrangler deploy` als alleiniger Standardbefehl
-ersetzt nicht unseren Deploy-Befehl mit Datenbankmigration.
-
-Eine manuelle Verbindung des ursprünglichen Repositorys erzeugt die D1-Datenbank
-nicht über den Vorlagen-Dialog. Das lässt sich ebenfalls im Browser einrichten:
-
-1. In Cloudflare **D1 → Create database / Datenbank erstellen** öffnen und eine
-   Datenbank mit dem Namen **kursfenster** erstellen, sofern noch keine vorhanden ist.
-2. Auf der Übersichtsseite der Datenbank die **Database ID / Datenbank-ID** kopieren.
-   Sie ist kein Passwort.
-3. Diese ID in `cloudflare/wrangler.jsonc` bei `database_id` anstelle des Platzhalters
-   `00000000-0000-0000-0000-000000000000` eintragen. Der Bindingname bleibt **DB**.
-4. Mit den obigen Build-Einstellungen neu bereitstellen. Unser Deploy-Befehl wendet
-   die Tabellenmigration an, bevor der Worker veröffentlicht wird.
-
-Der in **Settings → Build** verwendete Cloudflare-API-Token benötigt für die Migration
-die Kontoberechtigung **D1 → Edit / Bearbeiten**. Die beiden App-Secrets gehören unter
-**Settings → Variables and Secrets** in die Laufzeit; reine Build-Variablen ersetzen sie nicht.
-
-### Zugangscode wird mit einem Datenbankfehler abgelehnt
-
-Nach dem Hinterlegen beider Laufzeit-Secrets benötigt bereits die Kursfenster-Anmeldung
-die Tabellen `login_limits` und `sessions`. Eine leere D1-Datenbank verursachte vor
-Web 0.1.2 nur die allgemeine Meldung „Die Aktion konnte nicht abgeschlossen werden“.
-Web 0.1.2 unterscheidet fehlende Tabellen von einer fehlenden Verknüpfung **DB**.
-
-Unter **Settings → Build** muss der Deploy-Befehl **npm run deploy** lauten. Dieser
-führt die Migration aus und bricht bei einem Fehler vor der Veröffentlichung ab.
-Der alleinige Befehl `npx wrangler deploy` legt keine D1-Tabellen an.
-Nach dem Speichern der Build-Einstellung erneut bereitstellen.
-
-Alternativ lässt sich eine bereits vorhandene D1-Datenbank im Browser initialisieren:
-unter **D1 → kursfenster → Console** den vollständigen Inhalt von
-[0001_initial.sql](migrations/0001_initial.sql) einfügen und ausführen.
-Diese Datei verwendet `IF NOT EXISTS` und überschreibt keine bestehenden Zeilen.
-Anschließend kann auch die reguläre Wrangler-Migration noch ausgeführt werden.
-
-[Cloudflare: Build-Einstellungen](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
-
-## Alternativ: mit einem Computer einrichten
-
-Diese Variante benötigt **Node.js 24** und dieses GitHub-Projekt. Danach lässt sich
-Kursfenster vollständig auf dem iPhone bedienen. Die Kontofreigabe erfolgt im Browser
-über Wrangler; kein Cloudflare-Passwort wird an die App weitergegeben.
-
-## Einmalig veröffentlichen
-
-Im Unterordner `cloudflare`:
+Im Unterordner `cloudflare` mit Node.js 24:
 
 ```sh
 npm ci
@@ -148,9 +131,7 @@ npx wrangler login
 npx wrangler d1 create kursfenster
 ```
 
-Die ausgegebene `database_id` in [wrangler.jsonc](wrangler.jsonc) anstelle von
-`00000000-0000-0000-0000-000000000000` eintragen. `binding` bleibt **DB**.
-Die Datenbank-ID ist kein Passwort. Anschließend:
+Die Datenbank-ID in `wrangler.jsonc` eintragen. Danach:
 
 ```sh
 npm run deploy
@@ -158,143 +139,125 @@ npm run secret:init
 npx wrangler secret put OWNER_PASSWORD
 ```
 
-- `secret:init` erzeugt einen zufälligen Verschlüsselungsschlüssel und überträgt ihn als
-  Cloudflare-Secret **APP_SECRET**, ohne ihn auszugeben. Nur bei der ersten Einrichtung
-  ausführen; ein Austausch macht vorhandene gespeicherte VeniceBeach-Zugangsdaten unlesbar.
-- **OWNER_PASSWORD** ist dein eigener privater Kursfenster-Zugangscode, mindestens
-  20 Zeichen lang. Er ist unabhängig vom VeniceBeach-Passwort. Nicht in die
-  Konfigurationsdatei schreiben. Die Secrets können auch im Cloudflare-Dashboard unter
-  dem Worker in **Settings → Variables and Secrets** verwaltet werden.
-- Bis beide Secrets gültig gesetzt sind, sind alle API-Funktionen gesperrt. Die öffentliche
-  Anmeldeseite enthält keine persönlichen Daten.
-- Der Minutenplan `* * * * *` wird aus der Konfiguration eingerichtet.
-  Cloudflare nennt für neue oder geänderte Cron-Trigger bis zu 15 Minuten Verteilungszeit.
-- `npm run deploy` verweigert die Veröffentlichung, solange noch die Platzhalter-ID
-  eingetragen ist oder die Datenbankmigration scheitert. Es aktiviert keinen kostenpflichtigen Tarif.
+`secret:init` erzeugt und überträgt den Verschlüsselungsschlüssel, ohne ihn auszugeben.
+Nur bei der Ersteinrichtung ausführen. Ein Austausch von `APP_SECRET` macht bestehende
+VeniceBeach-Zugangsdaten unlesbar und persönliche Passwortprüfungen ungültig. Keine
+Passwörter oder Schlüssel in GitHub oder im Chat speichern.
 
-Die von Wrangler ausgegebene HTTPS-Adresse aufrufen. Nach dem Einrichten prüfen, ob
-**Zuletzt geprüft** regelmäßig aktualisiert wird. Bleibt der Prüflauf aus, in Cloudflare
-den D1-Bindingnamen **DB**, die beiden Secrets und den Cron-Trigger kontrollieren.
-Die Anzeige **Automatik aktiv** setzt einen erfolgreichen Prüflauf innerhalb der letzten
-drei Minuten sowie gespeicherte Zugangsdaten voraus.
+## Buchungsverhalten und kostenlose Kapazität
 
-## Auf dem iPhone verwenden
+Die Automatik verarbeitet insgesamt bis zu drei fällige Pläne je Minute, über alle
+Benutzerkonten gemeinsam. Zusätzliche Pläne folgen in späteren Läufen. Pro Benutzerkonto
+sind höchstens 100 gespeicherte Pläne vorgesehen. Der Dienst ist für eine kleine private
+Gruppe ausgelegt. Volle Kurse, Ausfälle, geänderte Anbieterantworten und Laufzeitlimits
+können eine Anmeldung verhindern; Zeitpunkt und Teilnahme sind nicht garantiert.
 
-1. Die veröffentlichte Adresse in **Safari** öffnen und den Kursfenster-Zugangscode eingeben.
-2. **VeniceBeach verbinden** wählen. E-Mail und Passwort des VeniceBeach-Webzugangs
-   werden zunächst mit der Kursberechtigung geprüft und anschließend verschlüsselt gespeichert.
-   Dabei wird noch kein Kurs gebucht.
-3. Studio und Datum wählen, **Kurse laden**, den gewünschten Kurs auswählen und
-   **Automatische Buchung planen** bestätigen. Das ist die Freigabe für diesen Kurs.
-4. Cloudflare versucht die Buchung frühestens 24 Stunden vor dem gespeicherten Beginn.
-   Ist das Fenster schon offen, übernimmt der nächste Prüflauf den Versuch.
-5. In Safari **Teilen → Zum Home-Bildschirm** wählen. Eine App-Store-Veröffentlichung
-   oder ein Apple-Entwicklerkonto wird hierfür nicht benötigt.
+Verbindungsfehler vor der Übertragung werden mit zunehmendem Abstand erneut geprüft.
+Vor dem einzigen Buchungs-POST wird eine dauerhafte D1-Markierung gespeichert. Nach
+unklarer Antwort wird ausschließlich die Teilnahme gelesen: bis zu drei automatische
+Nachprüfungen im Abstand von fünf Minuten. **Teilnahme prüfen** löst ebenfalls nur eine
+Leseprüfung aus. Erfolgreich ist die Buchung erst nach `joined: true` für genau dieselbe
+Kurs-ID, dasselbe Studio, denselben Namen und Beginn. Begonnene Kurse werden nicht neu
+gebucht. Bereits angemeldete Kurse erhalten keinen weiteren POST.
 
-Die Studioauswahl verändert die VeniceBeach-App nicht. Es werden reale Kursnamen und
-Studionamen vom Webanbieter verwendet. Die Auswahl eines anderen Studios ändert bereits
-gespeicherte Pläne nicht. Pläne aus der bisherigen Android-/iOS-App werden nicht importiert.
-
-## Verhalten und Grenzen
-
-- Die Prüfung läuft im Minutentakt, nicht sekundengenau. Pro Lauf werden bis zu drei
-  fällige Pläne bearbeitet. Weitere Pläne folgen in späteren Läufen. Laufzeitlimits,
-  Ausfälle, geänderte Anbieterantworten oder volle Kurse können die Buchung verhindern.
-- Verbindungsfehler **vor dem Absenden** werden mit zunehmendem Abstand erneut geprüft.
-  Hat ein Kurs bereits begonnen, wird keine neue Anmeldung gesendet.
-- Vor dem einzigen Buchungs-POST wird eine dauerhafte D1-Markierung geschrieben.
-  Bei unklarer Antwort wird nur noch die Teilnahme gelesen, bis zu drei automatische
-  Nachprüfungen im Abstand von fünf Minuten. **Teilnahme prüfen** stößt ebenfalls nur
-  eine Leseprüfung an. Ein bereits angemeldeter Kurs erhält keinen weiteren POST.
-- Eine erfolgreiche Buchung wird erst mit der erneuten Anbieterantwort `joined: true`
-  für dieselbe Kurs-ID, dasselbe Studio, denselben Namen und Beginn bestätigt.
-- **Plan entfernen** storniert keine Teilnahme. Ein bereits übertragener Buchungsversuch
-  kann dadurch nicht zurückgenommen werden. Stornieren bleibt Aufgabe des Nutzers bei VeniceBeach.
-- **Auf diesem Gerät abmelden** beendet nur die Sitzung; Cloudflare arbeitet weiter.
-  **Webzugang löschen** verhindert neue Übertragungen, sobald die Löschung vor der
-  Buchungsmarkierung wirksam ist. Bereits übertragene Vorgänge können noch abgeschlossen werden.
-- Kein Push-Dienst, kein CAPTCHA-Umgehen und kein Zugriff auf den gesperrten Handybildschirm.
-  Unterstützt wird der bestehende VeniceBeach-Webzugang für Präsenzkurse mit 24-Stunden-Fenster.
+Die Implementierung verwendet einen Worker, statische Dateien, D1 und einen Cron-Trigger.
+Die ungefähren 1.440 Prüfläufe pro Tag sowie die Nutzung aller Mitglieder teilen sich
+die Cloudflare-Kontogrenzen. Workers Free nennt 100.000 Anfragen pro Tag und 10 ms CPU
+je Aufruf; D1 Free 5 Mio. gelesene und 100.000 geschriebene Zeilen pro Tag (Dokumentation
+zuletzt geprüft am 27.11.2026). Netzwerk-Wartezeit ist keine CPU-Zeit. Bei Überschreiten
+von Free-Limits kann der Dienst ausfallen. Diese App aktiviert keinen kostenpflichtigen
+Tarif. Den tatsächlichen Ressourcenverbrauch im Cloudflare-Dashboard beobachten.
 
 ## Daten und Schutz
 
-Die Instanz ist für **eine Person** gedacht. Browser-Sitzungen sind sieben Tage gültig,
-mit HttpOnly-/Secure-/SameSite-Cookie und ausschließlich gehashtem Sitzungstoken in D1.
-Schreibanfragen erfordern denselben Ursprung und einen eigenen Header. Falsche Anmeldungen
-werden auf zehn Versuche pro fünf Minuten und IP begrenzt. Ein langer zufälliger Zugangscode
-ist deshalb erforderlich. Ein Wechsel des Zugangscodes beendet bestehende Sitzungen.
+API-Lesezugriffe und Änderungen an Webzugängen und Plänen sind an die angemeldete
+Benutzer-ID gebunden. Der Cron lädt zu jedem Plan dessen zugehörigen Webzugang und
+prüft unmittelbar vor der Buchungsmarkierung erneut Konto, Revision und Sperrstatus.
+Die ursprünglichen Plan- und Sitzungstabellen bleiben bei der Migration erhalten;
+separate Zuordnungen vermeiden Änderungen an laufenden Buchungsmarkierungen.
 
-VeniceBeach-Passwort und E-Mail sind mit AES-GCM und jeweils zufälligem IV verschlüsselt;
-der Schlüssel liegt getrennt als Worker-Secret. Cloudflare betreibt den Dienst und verarbeitet
-diese Daten. Die App gibt sie ausschließlich an `https://widget.actinate.com` weiter.
-OAuth-Tokens bleiben nur während eines Vorgangs im Arbeitsspeicher.
-Kursnamen, Studio, Zeiten, Status und ein interner Accountbezug liegen lesbar in D1.
-Es werden keine Passwörter in Browser-Speichern abgelegt und keine API-Antworten vom
-Service Worker zwischengespeichert. Nur die zuletzt gewählte Studio-ID wird lokal gemerkt.
-Die Offline-Hülle kann keine neuen Pläne speichern. Worker-Observability ist ausgeschaltet;
-der Anwendungscode protokolliert keine Zugangsdaten oder Anbieterantworten.
+Persönliche Passwörter werden im Browser mit PBKDF2-SHA-256 und 600.000 Iterationen
+abgeleitet. Der Salt enthält einen instanzspezifischen Wert und die normalisierte E-Mail.
+Der abgeleitete Wert wird ausschließlich über HTTPS übertragen und serverseitig mit
+einem benutzergebundenen HMAC-SHA-256 und `APP_SECRET` als Pepper gespeichert. So bleibt
+die teure Passwortberechnung aus dem Workers-Free-Aufruf heraus.
+**Der übertragene Ableitungswert ist passwortgleichwertig:** nicht protokollieren,
+weitergeben oder im Browser speichern. Die Oberfläche verlangt mindestens 15 Zeichen;
+der Worker erhält das Klartextpasswort nicht und prüft dessen Länge daher nicht erneut.
 
-Ein Benutzerwechsel hält Pläne des bisherigen Accounts an. Bei Schlüsselverlust den
-VeniceBeach-Webzugang nach dem Austausch neu verbinden; bestehende Buchungen beim
-Anbieter bleiben bestehen. Für vollständige Entfernung Worker und D1-Datenbank im eigenen
-Cloudflare-Konto löschen.
+Sitzungen gelten sieben Tage. Cookies sind HttpOnly, Secure und SameSite=Strict;
+Sitzungs- und Link-Tokens werden nur gehasht gespeichert. Passwortwechsel, Rücksetzung
+und Sperre entwerten bisherige Sitzungen. Schreibzugriffe erfordern denselben Ursprung
+und einen eigenen Header. Anmelde-, Übernahme-, Registrierungs-, Rücksetzungs- und
+Passwortänderungsversuche sind jeweils auf zehn pro fünf Minuten und IP begrenzt.
+Einladungs- und Rücksetzungs-Tokens stehen im URL-Fragment, werden vor weiteren Anfragen
+aus der Adresszeile entfernt und nicht als Anfrageparameter versandt.
 
-## Kostenloser Betrieb
+VeniceBeach-E-Mail und Passwort liegen AES-GCM-verschlüsselt mit zufälligem IV in D1;
+der Schlüssel liegt als Worker-Secret. Die App gibt sie ausschließlich an
+`https://widget.actinate.com` weiter, folgt keinen Anbieter-Weiterleitungen und hält
+OAuth-Tokens nur während eines Vorgangs im Speicher. Kursnamen, Studio, Zeiten und
+Status liegen lesbar in D1. Die Anwendung protokolliert keine Zugangsdaten oder
+Anbieterantworten; Worker-Observability ist ausgeschaltet.
 
-Die Implementierung nutzt einen Worker, statische Dateien, eine D1-Datenbank und einen
-Cron-Trigger. Es gibt keinen zusätzlichen Server oder kostenpflichtigen Dienst.
-Die planmäßigen Prüfläufe ergeben ungefähr 1.440 Aufrufe und mindestens 1.440
-Datenbank-Schreibvorgänge pro Tag, auch ohne fällige Kurse. Eigene Nutzung und alle
-anderen Anwendungen desselben Cloudflare-Kontos teilen sich dessen Grenzen.
+Die Benutzeroberfläche zeigt dem Betreiber keine fremden Webzugänge oder Pläne.
+**Der Betreiber des Cloudflare-Kontos hat technisch Zugriff auf Datenbank und Schlüssel.**
+Dies ist keine Ende-zu-Ende-Verschlüsselung gegenüber dem Betreiber. Cloudflare verarbeitet
+die gespeicherten Daten. Andere Mitglieder erhalten über die App keinen Zugriff darauf.
 
-Laut Cloudflare-Dokumentation, geprüft am 27.11.2026: Workers Free erlaubt 100.000
-Aufrufe pro Tag und 10 ms CPU je Aufruf. D1 Free enthält 5 Mio. gelesene und 100.000
-geschriebene Zeilen pro Tag. Netzwerk-Wartezeit ist keine CPU-Zeit. Bei überschrittenen
-Free-Limits kann die Automatik ausfallen; es erfolgt keine automatische Tarifumstellung
-durch diese App. Der tatsächliche CPU-Verbrauch muss nach dem ersten Einsatz auf Cloudflare
-geprüft werden. Eine erfolgreiche Buchung oder freie Plätze sind nicht garantiert.
+Passwörter, Ableitungswerte und API-Antworten werden nicht im Browser gespeichert oder
+vom Service Worker zwischengespeichert. Die Studio-ID wird je Benutzer lokal gemerkt.
+Beim Abmelden werden Kontodaten und Listen aus der Oberfläche entfernt; verspätete
+Antworten einer vorigen Sitzung werden verworfen. Die Offline-Hülle kann nicht buchen.
 
-[Workers-Tarife](https://developers.cloudflare.com/workers/platform/pricing/) ·
-[D1-Tarife und Grenzen](https://developers.cloudflare.com/d1/platform/pricing/) ·
-[Cron-Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
+### Betreiberpasswort vergessen
+
+Mit einer noch bestehenden eigenen Sitzung kann der Betreiber für sich einen
+Rücksetzungslink erstellen. Andernfalls ist eine Wiederherstellung über das eigene
+Cloudflare-Konto nötig. Der alte Code ist nach der Übernahme kein zweiter Login.
+Vor Änderungen eine D1-Sicherung anlegen. Zum erneuten Übernehmen ausschließlich
+das Betreiberprofil und seine Sitzungen zurücksetzen:
+
+```sql
+DELETE FROM sessions WHERE token_hash IN
+  (SELECT token_hash FROM session_owners WHERE user_id='owner');
+DELETE FROM invitations WHERE target_user_id='owner';
+UPDATE app_users SET email=NULL,password_hash=NULL,auth_tag='legacy' WHERE id='owner';
+```
+
+Danach den privaten `OWNER_PASSWORD` für die erneute Übernahme verwenden. Webzugänge,
+Pläne und Mitgliederkonten bleiben erhalten. Das ist ein manueller Wiederherstellungsweg
+für den Cloudflare-Kontoinhaber, keine App-Funktion.
 
 ## Entwicklung und Prüfungen
 
 ```sh
 npm ci
 npm test
+npm run test:runtime
 npm run build
 npm run migrate:local
-npm run dev
-```
-
-Für die lokale Entwicklung die Secrets nur in einer ignorierten `.dev.vars` hinterlegen.
-Ein lokaler Test des geplanten Handlers mit Wranglers `--test-scheduled` kann
-mit echten Zugangsdaten tatsächlich fällige Pläne buchen. Ohne solche Zugangsdaten testen.
-
-```sh
 npx playwright install chromium
 npm run test:ui
 ```
 
-29 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
-Sommerzeit, 64-Bit-Kurs-IDs, Verschlüsselung, private API, gleichzeitige Läufe, verlorene
-Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Die Deployment-Prüfungen
-stellen sicher, dass erst nach erfolgreicher Migration veröffentlicht wird. Zwei Browserdurchläufe prüfen
-die Oberfläche in iPhone-Größe im hellen und dunklen Modus mit simuliertem Anbieter.
-`CHROMIUM_PATH=/usr/bin/chromium npm run test:ui` nutzt einen vorhandenen Chromium.
-Die lokale D1-Migration, Sitzungsanmeldung, der geplante Prüflauf ohne Webzugang und
-der Wrangler-Build wurden ebenfalls in der Workers-Laufzeit geprüft.
+`CHROMIUM_PATH=/usr/bin/chromium npm run test:ui` nutzt ein vorhandenes Chromium.
+Für `npm run dev` Secrets nur in einer ignorierten `.dev.vars` hinterlegen.
+Lokale Cron-Läufe mit echten Zugangsdaten können tatsächlich fällige Kurse buchen.
 
-```sh
-npm run test:runtime
-```
+Die SQL-Tests decken Datentrennung, Rollen, parallele Einladungsannahme, Rücksetzungslinks,
+Sitzungsentwertung, Sperren während einer Buchungsvorbereitung, Kontolöschung, Übernahme
+bestehender Daten und unveränderte Buchungssicherheit ab. Workers-Laufzeittests prüfen
+echte D1-Initialisierung und Browser-Passwortableitung sowie den Provider-Transport.
+Browserprüfungen in iPhone-Größe testen Übernahme, Einladung, persönlichen Login,
+Datentrennung, Passwortwechsel, Planung und Offline-Fehler im hellen und dunklen Modus.
+Nur Anbieterantworten und Konten werden simuliert; dabei werden keine echten Kurse gebucht.
 
-Drei zusätzliche Tests führen den echten Provider-Code in Miniflare/Workers aus.
-Nur die ausgehenden Anbieterantworten werden simuliert. Sie prüfen Studioabruf,
-Login und Mitgliedschaft, Kurslesen und einen einzelnen simulierten Buchungs-POST
-sowie das Ablehnen aller üblichen Weiterleitungen bei OAuth und authentifizierten
-Anfragen. Sie benötigen lokale Laufzeit-Ports, aber keinen Internetzugriff oder
-echte Zugangsdaten. Die Testwerkzeuge sind auf dieselben Versionen wie Wrangler fixiert.
+`scripts/generate-schema.mjs` erzeugt `src/schema.generated.js` aus beiden Migrationen.
+Der Build aktualisiert die Datei; ein Test erkennt Abweichungen. Die automatische
+Initialisierung verwendet denselben SQL-Inhalt in einem atomaren D1-Batch.
 
-[Cloudflare: unterstützte Redirect-Modi](https://developers.cloudflare.com/workers/runtime-apis/request/#parameters)
+[Build-Einstellungen](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) ·
+[Workers-Preise](https://developers.cloudflare.com/workers/platform/pricing/) ·
+[D1-Preise](https://developers.cloudflare.com/d1/platform/pricing/) ·
+[Cron-Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/)
