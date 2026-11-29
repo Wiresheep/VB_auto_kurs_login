@@ -54,7 +54,7 @@ export function createWorker({client=()=>new Provider(),clock=()=>Date.now()}={}
           const row=await accountRow(env),account=row?await decrypt(env,row.encrypted):null;
           const {results:plans}=await env.DB.prepare('SELECT id,studio_name,course_name,starts_at,opens_at,status,message,next_attempt FROM plans ORDER BY starts_at').all();
           const meta=await env.DB.prepare('SELECT last_checked FROM meta WHERE id=1').first();
-          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.2'});
+          return reply({connected:!!account,email:account?.email??'',lastChecked:meta?.last_checked??null,plans,version:'0.1.3'});
         }
         if(path==='/api/account'&&method==='PUT') {
           const {email,password}=await body(request);

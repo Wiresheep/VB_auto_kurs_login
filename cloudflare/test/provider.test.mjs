@@ -15,7 +15,7 @@ test('provider contract preserves 64-bit identifiers and encodes the positive ti
   let request;const api=new Provider(async(url,options)=>{request={url,options};return new Response(fixture);});
   const [c]=await api.courses('2026-11-06',74);
   assert.equal(c.id,'9223372036854775806');assert.equal(request.url.searchParams.get('timzoneForDayBuckets'),'+01:00');assert.match(request.url.href,/%2B01%3A00/);
-  assert.equal(request.url.searchParams.get('studioIds[]'),'74');assert.equal(request.url.hostname,'widget.actinate.com');assert.equal(request.options.redirect,'error');
+  assert.equal(request.url.searchParams.get('studioIds[]'),'74');assert.equal(request.url.hostname,'widget.actinate.com');assert.equal(request.options.redirect,'manual');
   assert.equal(joinPath(c),'/widgets/v1/classes/occurences/9223372036854775806');
   assert.throws(()=>identifier(Number('9223372036854775806')));assert.throws(()=>identifier('9223372036854775808'));assert.throws(()=>course({...c,start_at:9e15}));
 });
@@ -30,6 +30,13 @@ test('fresh membership is mandatory and failed bodies never appear in errors',as
   await assert.rejects(api.login({email:'test@example.invalid',password:'private-test-password'}),{code:'account'});
   assert.equal(sent[1].options.headers.Authorization,'Bearer test-bearer');assert.match(sent[0].options.body,/grant_type=password/);
   const failed=new Provider(async()=>new Response('private-provider-response',{status:503}));await assert.rejects(failed.studios(),e=>e.code==='network'&&!e.message.includes('private-provider-response'));
+});
+test('provider redirects fail closed without another request or exposing the destination',async()=>{
+  for(const status of [301,302,303,307,308]){
+    let requests=0;const api=new Provider(async()=>{requests++;return new Response(null,{status,headers:{Location:'https://never-request.invalid/private-destination'}});});
+    await assert.rejects(api.login({email:'test@example.invalid',password:'test-only-provider-password'}),e=>e.code==='response'&&!e.message.includes('private-destination'));
+    assert.equal(requests,1);
+  }
 });
 test('stream failures are retryable, oversized and malformed provider replies fail closed',async()=>{
   const stream=new ReadableStream({start(controller){controller.error(new Error('disconnected'));}});

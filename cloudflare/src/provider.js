@@ -51,7 +51,8 @@ export function bookable(c,now) {
   }
 }
 export class Provider {
-  constructor(send=fetch) { this.send=send; this.token=null; }
+  // Calling a stored native fetch as this.send() gives it the wrong receiver in Workers.
+  constructor(send=(...args)=>fetch(...args)) { this.send=send; this.token=null; }
   async call(method,path,params={},form) {
     if(!path.startsWith('/')||path.startsWith('//')||/[\\?#]/.test(path)) throw new Failure('course');
     const url=new URL('https://widget.actinate.com'+path);
@@ -60,8 +61,11 @@ export class Provider {
     if(this.token) headers.Authorization='Bearer '+this.token;
     if(method==='POST') headers['Content-Type']='application/x-www-form-urlencoded';
     let reply;
-    try { reply=await this.send(url,{method,headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000),...(method==='POST'?{body:new URLSearchParams(form??{}).toString()}:{})}); }
+    // Workers supports manual/follow, but rejects redirect:'error' before sending anything.
+    // Keep redirects manual and reject their response instead of forwarding credentials.
+    try { reply=await this.send(url,{method,headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(8000),...(method==='POST'?{body:new URLSearchParams(form??{}).toString()}:{})}); }
     catch { throw new Failure('network'); }
+    if(reply.status>=300&&reply.status<400) throw new Failure('response');
     if(reply.status===401||reply.status===403||([400,422].includes(reply.status)&&path.startsWith('/oauth/'))) throw new Failure('account');
     if(!reply.ok) throw new Failure(reply.status===429||reply.status>=500?'network':'response');
     if(reply.status===204) return {};

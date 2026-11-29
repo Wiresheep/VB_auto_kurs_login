@@ -5,7 +5,15 @@ geplant. Ein Cloudflare-Cron-Trigger prüft jede Minute fällige Pläne. Dadurch
 Anmeldung auch bei gesperrtem oder ausgeschaltetem Handy laufen. Der Nutzer muss die
 Seite zum Buchungszeitpunkt nicht geöffnet haben.
 
-**Web 0.1.2:** Fehlende Datenbanktabellen und eine fehlende D1-Verknüpfung werden beim
+**Web 0.1.3:** Der VeniceBeach-Abruf verwendet den von Workers unterstützten Modus
+`redirect: manual` und ruft die native Fetch-Funktion über einen Wrapper auf. Der
+frühere Modus `error` und der Aufruf als gespeicherte Objektmethode wurden von Workers
+bereits vor dem Versand mit einer Ausnahme abgelehnt. Das erschien fälschlich als
+Nichterreichbarkeit. Weiterleitungen werden
+weiterhin abgelehnt; Zugangsdaten werden nicht an ein Weiterleitungsziel geschickt.
+Die Verbindung ist zusätzlich mit der tatsächlichen Workers-Fetch-Implementierung getestet.
+
+Seit Web 0.1.2 werden fehlende Datenbanktabellen und eine fehlende D1-Verknüpfung beim
 Anmelden verständlich gemeldet. Die Tabelleneinrichtung lässt sich wiederholen, ohne
 vorhandene Zugangsdaten, Pläne oder übertragene Buchungsmarkierungen zurückzusetzen.
 Der Worker-Name entspricht `vb-auto-kurs-login`. Im Dashboard gesetzte Laufzeitvariablen
@@ -269,7 +277,7 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-28 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
+29 Tests prüfen unter anderem die tatsächlichen SQL-Abfragen gegen SQLite,
 Sommerzeit, 64-Bit-Kurs-IDs, Verschlüsselung, private API, gleichzeitige Läufe, verlorene
 Bestätigungen, fehlgeschlagene D1-Antworten und Kontowechsel. Die Deployment-Prüfungen
 stellen sicher, dass erst nach erfolgreicher Migration veröffentlicht wird. Zwei Browserdurchläufe prüfen
@@ -277,3 +285,16 @@ die Oberfläche in iPhone-Größe im hellen und dunklen Modus mit simuliertem An
 `CHROMIUM_PATH=/usr/bin/chromium npm run test:ui` nutzt einen vorhandenen Chromium.
 Die lokale D1-Migration, Sitzungsanmeldung, der geplante Prüflauf ohne Webzugang und
 der Wrangler-Build wurden ebenfalls in der Workers-Laufzeit geprüft.
+
+```sh
+npm run test:runtime
+```
+
+Drei zusätzliche Tests führen den echten Provider-Code in Miniflare/Workers aus.
+Nur die ausgehenden Anbieterantworten werden simuliert. Sie prüfen Studioabruf,
+Login und Mitgliedschaft, Kurslesen und einen einzelnen simulierten Buchungs-POST
+sowie das Ablehnen aller üblichen Weiterleitungen bei OAuth und authentifizierten
+Anfragen. Sie benötigen lokale Laufzeit-Ports, aber keinen Internetzugriff oder
+echte Zugangsdaten. Die Testwerkzeuge sind auf dieselben Versionen wie Wrangler fixiert.
+
+[Cloudflare: unterstützte Redirect-Modi](https://developers.cloudflare.com/workers/runtime-apis/request/#parameters)
